@@ -14,7 +14,7 @@ publisher covers, a WordPress-style CMS/CRM admin panel, a full shopping cart & 
 (blog), and a **bilingual فارسی / English interface** with live RTL ↔ LTR switching — all running from
 plain static files on GitHub Pages.
 
-<p align="center"><img src="assets/logo.png" alt="Kokobook logo" width="96"></p>
+<p align="center"><img src="assets/logo.webp" alt="Kokobook logo" width="96"></p>
 
 ### 📸 Screenshots
 
@@ -31,7 +31,7 @@ plain static files on GitHub Pages.
 | | Feature |
 |---|---|
 | 🛍️ | **800 real English novels** (Fantasy, Romance, Mystery & Thriller, Sci-Fi, Classics, Historical, Adventure, Drama, BookTok Trending…) with prices in Toman, discounts, ratings, language level, binding, pages and SKU. |
-| 🖼️ | **High-resolution cover sprites** — every cover rendered from the 1024 px source art at **300 × 450 px** (was 160 × 240) into **7 WebP sprite sheets** (quality 85, 12 × 10 grid per sheet ⇒ 120 covers per file), razor-sharp on retina screens and tablets. |
+| 🖼️ | **Fast, crisp covers** — every one of the 800 books has its own lightweight **240 × 360 px WebP** thumbnail (`assets/covers/000.webp … 799.webp`, quality 74, **~12 KB average**, 9.6 MB for all 800 covers) rendered from the 1024 px source art. Covers are lazy-loaded (`loading="lazy" decoding="async"`, explicit `width`/`height` = no layout shift); only the first above-the-fold row and the product main cover load eagerly with `fetchpriority="high"`. No multi-megabyte sprite sheets are downloaded any more. |
 | 🌐 | **Bilingual FA / EN switcher** (`فا | EN` pill in the header of every page, plus inside the admin panel). One click flips `<html lang dir>`, the whole UI, digits & currency (`۱٬۲۵۰٬۰۰۰ تومان` ⇄ `1,250,000 Toman`), the slider direction and the LTR/RTL layout. The choice is remembered in `localStorage` (`kb_lang`). |
 | 🔎 | **Shop** with genre filters & chips, search, 6 sort modes, 40 pages of 20 books, smart pagination (`First / Prev / … / Last`, jump-to-page) and shareable URLs (`shop.html?cat=fantasy&page=2`). |
 | 📖 | **Product page** — sticky cover, discount badge, price box, size & spiral-binding options, quantity picker, live line total, stock status, full spec table and related novels. |
@@ -63,9 +63,9 @@ assets/
 ├── views-admin.js    admin panel views (dashboard, CMS, CRM, slider, blog, backup, settings)
 ├── i18n-en.js        English UI dictionary (≈550 strings) + regex rules for composed strings
 ├── novels-data.js    the 800-novel catalog, genres, banners and journal posts
-├── covers-1…7.webp   cover sprite sheets, 3600 × 4500 px each (12 × 10 cells of 300 × 450)
-├── hero-*.webp       slider artwork
-├── logo.png / logo-white.png
+├── covers/           per-book lazy-loaded cover thumbnails, 000.webp … 799.webp (240 × 360 WebP q74, ~12 KB avg)
+├── hero-*.webp       slider artwork (1493 × 640 WebP q92, ~72 KB each, served as eager/lazy <img>)
+├── logo.webp         128 × 128 transparent logo (~7.5 KB) used in the UI; logo.png is a 64 × 64 favicon (~5.4 KB)
 ├── style.css         RTL-first design + `html[dir="ltr"]` layout overrides
 └── fonts/            Vazirmatn (woff 400–900, self-hosted)
 docs/                 screenshots used in this README

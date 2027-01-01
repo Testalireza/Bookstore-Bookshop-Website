@@ -92,11 +92,11 @@
         slider.innerHTML = '<div class="slide" style="background:#0f2f6e;min-height:200px"><div class="slide-content"><h2 class="slide-title">رمان‌های انگلیسی را از کوکوبوک بخواهید</h2></div></div>';
         return;
       }
-      track.innerHTML = slides.map(function (b) {
+      track.innerHTML = slides.map(function (b, i) {
         var imgUrl = K.safeUrl(b.image);
-        var img = imgUrl ? 'background-image:url(' + K.esc(imgUrl) + ');' : '';
+        var img = imgUrl ? '<img class="slide-img" src="' + K.esc(imgUrl) + '" alt="" width="1493" height="640" loading="' + (i === 0 ? 'eager" fetchpriority="high' : 'lazy') + '" decoding="async">' : '';
         var btn = b.btn ? '<a class="slide-btn" href="' + (b.link && b.link.charAt(0) === '#' ? K.esc(b.link) : K.href('shop')) + '" data-banner-link="' + K.esc(b.link || 'shop.html') + '">' + K.esc(b.btn) + '<span>‹</span></a>' : '';
-        return '<div class="slide theme-' + K.esc(b.theme || 'blue') + '" style="' + img + 'background-color:#0f2f6e">' +
+        return '<div class="slide theme-' + K.esc(b.theme || 'blue') + '" style="background-color:#0f2f6e">' + img +
           '<div class="slide-content">' +
             (b.kicker ? '<span class="slide-kicker">✦ ' + K.esc(b.kicker) + '</span>' : '') +
             '<h2 class="slide-title">' + K.esc(b.title) + '</h2>' +
@@ -152,13 +152,13 @@
 
     /* rows */
     var all = K.allNovels();
-    function fillRow(id, list) {
+    function fillRow(id, list, eagerCount) {
       var el = document.getElementById(id);
       if (!el) return;
       if (!list.length) { el.closest('.section').classList.add('hidden'); return; }
-      el.innerHTML = list.map(K.bookCardHtml).join('');
+      el.innerHTML = list.map(function (n, i) { return K.bookCardHtml(n, i < (eagerCount || 0)); }).join('');
     }
-    fillRow('rowBestsellers', K.sortNovels(all, 'bestseller').slice(0, 10));
+    fillRow('rowBestsellers', K.sortNovels(all, 'bestseller').slice(0, 10), 4);
     fillRow('rowSuggested', K.sortNovels(all.filter(function (n) { return n.st > 0 && n.off >= 50; }), 'rating').slice(0, 10));
     fillRow('rowNewest', all.slice(0, 10));
     var packs = all.filter(function (n) { return /(^|\s)(پک|مجموعه)/.test(n.t); });
@@ -368,7 +368,7 @@
         return;
       }
       var slice = list.slice((state.page - 1) * K.PER_PAGE, state.page * K.PER_PAGE);
-      grid.innerHTML = slice.map(K.bookCardHtml).join('');
+      grid.innerHTML = slice.map(function (n, i) { return K.bookCardHtml(n, i < 5); }).join('');
       renderPagination(total, totalPages);
       var g = state.cat && state.cat !== 'all' ? K.genreInfo(state.cat) : null;
       document.getElementById('shopCount').innerHTML = '<b>' + faPage(total) + '</b> ' + K.t('رمان', 'novels') + (g ? K.t(' در ژانر «', ' in ') + g.label + K.t('»', '') : '') + (state.q ? K.t(' برای «', ' for “') + K.esc(state.q) + K.t('»', '”') : '') + K.t(' • صفحهٔ ', ' • Page ') + faPage(state.page) + K.t(' از ', ' of ') + faPage(totalPages);
@@ -472,7 +472,7 @@
           '<div class="product-cover-box">' +
             (n.off > 0 ? '<span class="off-badge">' + K.faDigits(n.off) + '٪ تخفیف</span>' : '') +
             '<button type="button" class="wish-btn' + (wished ? ' active' : '') + '" id="wishBtn" title="' + (wished ? 'حذف از علاقه‌مندی‌ها' : 'افزودن به علاقه‌مندی‌ها') + '">' + (wished ? K.ICON.heart : K.ICON.heartO) + '</button>' +
-            K.coverHtml(n) +
+            K.coverHtml(n, '', true) +
           '</div>' +
           '<div class="product-cover-note">' + K.ICON.shield + '<span>کاور اصلی • چاپ باکیفیت</span></div>' +
         '</div>' +
@@ -1049,7 +1049,7 @@
         '<div class="auth-wrap">' +
           '<div class="auth-card">' +
             '<div class="auth-head">' +
-              '<img src="assets/logo.png" alt="کوکوبوک" class="auth-logo">' +
+              '<img src="assets/logo.webp" alt="کوکوبوک" class="auth-logo" width="60" height="60" decoding="async">' +
               '<h1 class="auth-title">حساب کاربری کوکوبوک</h1>' +
               '<p class="auth-sub">وارد شوید یا در چند ثانیه ثبت‌نام کنید</p>' +
             '</div>' +

@@ -35,7 +35,7 @@
       '<div id="loginScreen" class="admin-login-screen">' +
         '<div class="login-card">' +
           '<div class="admin-lang">' + K.langToggleHtml('langToggleAdmin') + '</div>' +
-          '<div class="login-logo"><img src="assets/logo.png" alt="کوکوبوک"><strong>پنل مدیریت کوکوبوک</strong><span>ورود اختصاصی مدیر فروشگاه</span></div>' +
+          '<div class="login-logo"><img src="assets/logo.webp" alt="کوکوبوک" width="64" height="64" decoding="async"><strong>پنل مدیریت کوکوبوک</strong><span>ورود اختصاصی مدیر فروشگاه</span></div>' +
           '<form class="login-form" id="loginForm" novalidate autocomplete="on">' +
             '<div class="login-field"><label for="loginUser">نام کاربری</label><div class="login-input-wrap"><input id="loginUser" name="username" type="text" autocomplete="username" placeholder="username" spellcheck="false" autocapitalize="off"></div></div>' +
             '<div class="login-field"><label for="loginPass">رمز عبور</label><div class="login-input-wrap"><input id="loginPass" name="password" type="password" autocomplete="current-password" placeholder="password"><button type="button" class="eye-btn" id="eyeBtn" aria-label="نمایش رمز عبور"></button></div></div>' +
@@ -137,7 +137,7 @@
       }).join('');
       return '' +
         '<aside class="admin-sidebar">' +
-          '<div class="admin-side-brand"><img src="assets/logo.png" alt="کوکوبوک"><div><strong>کوکوبوک</strong><span>پنل مدیریت فروشگاه</span></div></div>' +
+          '<div class="admin-side-brand"><img src="assets/logo.webp" alt="کوکوبوک" width="38" height="38" decoding="async"><div><strong>کوکوبوک</strong><span>پنل مدیریت فروشگاه</span></div></div>' +
           tabs +
           '<div class="admin-side-sep"></div>' +
           '<div class="admin-side-bottom">' + K.langToggleHtml('langToggleAdmin') +

@@ -12,7 +12,7 @@
   GENRES.forEach(function (g) { GENRE_MAP[g.key] = g; });
 
   var PER_PAGE = 20;
-  var SPRITE_COLS = 12, SPRITE_ROWS = 10, PER_SHEET = SPRITE_COLS * SPRITE_ROWS; // 120
+  var COVER_COUNT = 800; // per-book cover thumbnails: assets/covers/000.webp … 799.webp (240×360, lazy-loaded)
 
   /* ---------- storage ---------- */
   function lsGet(key, fb) {
@@ -540,15 +540,13 @@
     var g = (n.g && n.g.length) ? n.g : ['other'];
     return g.map(function (k) { return genreInfo(k).label; });
   }
-  function coverHtml(n, cls) {
-    var idx = typeof n.i === 'number' ? n.i : -1;
-    if (idx >= 0) {
-      var sheet = Math.floor(idx / PER_SHEET) + 1;
-      var k = idx % PER_SHEET;
-      var col = k % SPRITE_COLS, row = Math.floor(k / SPRITE_COLS);
-      var px = (col / (SPRITE_COLS - 1) * 100).toFixed(3);
-      var py = (row / (SPRITE_ROWS - 1) * 100).toFixed(3);
-      return '<div class="cover ' + (cls || '') + '" role="img" aria-label="' + esc(n.t) + '" style="background-image:url(assets/covers-' + sheet + '.webp);background-position:' + px + '% ' + py + '%"></div>';
+  function coverName(idx) { return ('00' + idx).slice(-3); }
+  /* یک تصویر WebP سبک برای هر کتاب؛ eager فقط برای کاورهای بالای صفحه/صفحهٔ محصول */
+  function coverHtml(n, cls, opts) {
+    var idx = typeof n.i === 'number' && isFinite(n.i) ? Math.floor(n.i) : -1;
+    if (idx >= 0 && idx < COVER_COUNT) {
+      var eager = opts === true || !!(opts && opts.eager);
+      return '<div class="cover ' + (cls || '') + '"><img class="cover-img" src="assets/covers/' + coverName(idx) + '.webp" alt="' + esc(n.t) + '" width="240" height="360" loading="' + (eager ? 'eager" fetchpriority="high' : 'lazy') + '" decoding="async"></div>';
     }
     var gen = genreInfo(primaryGenre(n));
     return '<div class="cover cover-typo ' + (cls || '') + '" role="img" aria-label="' + esc(n.t) + '" style="background:linear-gradient(145deg,' + safeColor(gen.color) + ',#101a36)"><span>' + esc(n.t) + '</span><small>' + esc(n.a || '') + '</small></div>';
@@ -782,7 +780,7 @@
       '<header class="site-header">' +
         '<div class="header-top">' +
           '<a class="brand" href="' + href('home') + '" aria-label="' + t('کوکوبوک', 'Kokobook') + '">' +
-            '<img src="assets/logo.png" alt="' + t('لوگوی کوکوبوک', 'Kokobook logo') + '">' +
+            '<img src="assets/logo.webp" alt="' + t('لوگوی کوکوبوک', 'Kokobook logo') + '" width="46" height="46" decoding="async">' +
             '<span class="brand-text"><strong>' + t('کوکوبوک', 'Kokobook') + '</strong><span>' + t('فروشگاه رمان‌های انگلیسی', 'English Novel Store') + '</span></span>' +
           '</a>' +
           '<form class="search" role="search">' +
@@ -819,7 +817,7 @@
         '<div class="container">' +
           '<div class="footer-grid">' +
             '<div class="footer-col">' +
-              '<div class="footer-brand"><img src="assets/logo.png" alt="' + t('کوکوبوک', 'Kokobook') + '"><div><strong>' + t('کوکوبوک', 'Kokobook') + '</strong><span>' + t('فروشگاه تخصصی رمان‌های انگلیسی', 'Specialised English Novel Store') + '</span></div></div>' +
+              '<div class="footer-brand"><img src="assets/logo.webp" alt="' + t('کوکوبوک', 'Kokobook') + '" width="42" height="42" loading="lazy" decoding="async"><div><strong>' + t('کوکوبوک', 'Kokobook') + '</strong><span>' + t('فروشگاه تخصصی رمان‌های انگلیسی', 'Specialised English Novel Store') + '</span></div></div>' +
               '<p>' + t('بیش از ۸۰۰ رمان انگلیسی اصل با کاورهای واقعی، چاپ باکیفیت و قیمت‌های ویژه؛ از فانتزی و عاشقانه تا معمایی و کلاسیک، برای همهٔ کتاب‌دوستان فارسی‌زبان.', 'Over 800 authentic English novels with real covers, quality printing and great prices — from fantasy and romance to mystery and classics, for every book lover.') + '</p>' +
             '</div>' +
             '<div class="footer-col">' +
@@ -918,7 +916,7 @@
   }
 
   /* ---------- card renderer ---------- */
-  function bookCardHtml(n) {
+  function bookCardHtml(n, eager) {
     var g = genreInfo(primaryGenre(n));
     var wished = isWished(n.id);
     var off = n.off > 0 ? '<span class="off-badge">' + pct(n.off) + '</span>' : '';
@@ -928,7 +926,7 @@
         '<a class="book-cover-link" href="' + href('product', { id: n.id }) + '">' +
           off +
           '<button type="button" class="wish-btn' + (wished ? ' active' : '') + '" data-id="' + esc(n.id) + '" title="' + (wished ? t('حذف از علاقه‌مندی‌ها', 'Remove from wishlist') : t('افزودن به علاقه‌مندی‌ها', 'Add to Wishlist')) + '" aria-label="' + t('علاقه‌مندی', 'Wishlist') + '">' + (wished ? ICON.heart : ICON.heartO) + '</button>' +
-          coverHtml(n) +
+          coverHtml(n, '', eager === true) +
           (out ? '<span class="out-stock">' + t('ناموجود', 'Out of Stock') + '</span>' : '') +
         '</a>' +
         '<div class="book-info">' +

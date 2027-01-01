@@ -6,7 +6,9 @@
 <title>پنل مدیریت کوکوبوک</title>
 <meta name="robots" content="noindex, nofollow">
 <script>try{if(localStorage.getItem('kb_lang')==='"en"'||localStorage.getItem('kb_lang')==='en'){document.documentElement.lang='en';document.documentElement.dir='ltr';}}catch(e){}</script>
-<link rel="icon" href="assets/logo.png">
+<link rel="icon" type="image/png" sizes="64x64" href="assets/logo.png">
+<link rel="preload" href="assets/fonts/Vazirmatn-Regular.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="assets/fonts/Vazirmatn-Bold.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
@@ -14,11 +16,11 @@
 <main id="view"></main>
 <div id="site-footer"></div>
 
-<script src="assets/novels-data.js"></script>
-<script src="assets/i18n-en.js"></script>
-<script src="assets/app.js"></script>
-<script src="assets/views.js"></script>
-<script src="assets/views-admin.js"></script>
-<script>window.KB.startStandalone('admin');</script>
+<script defer src="assets/novels-data.js"></script>
+<script defer src="assets/i18n-en.js"></script>
+<script defer src="assets/app.js"></script>
+<script defer src="assets/views.js"></script>
+<script defer src="assets/views-admin.js"></script>
+<script>(function(){function b(){if(window.KB)window.KB.startStandalone('admin');}if(window.KB)b();else document.addEventListener('DOMContentLoaded',b);})();</script>
 </body>
 </html>
