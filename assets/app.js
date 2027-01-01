@@ -347,6 +347,7 @@
     applyDocumentLang();
     applyTitle();
     rerender();
+    if (LANG === 'en') i18nStart();
     var tgl = document.getElementById('langToggle');
     if (tgl) tgl.setAttribute('data-lang', LANG);
     try { window.dispatchEvent(new CustomEvent('kb:langchange', { detail: { lang: LANG } })); } catch (e2) {}
