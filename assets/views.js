@@ -78,7 +78,7 @@
     function go(i) {
       if (!slides.length) return;
       idx = (i + slides.length) % slides.length;
-      track.style.transform = 'translateX(' + (idx * 100) + '%)';
+      track.style.transform = 'translateX(' + ((K.isEn() ? -idx : idx) * 100) + '%)';
       dotsBox.querySelectorAll('button').forEach(function (d, j) { d.classList.toggle('active', j === idx); });
     }
     function startAuto() {
@@ -171,11 +171,11 @@
       return '<a class="blog-card" href="' + K.href('blog', { post: p.id }) + '">' +
         '<div class="blog-cover" style="background:linear-gradient(135deg,' + (p.grad || '#1c61e7,#4f8cff') + ')">' +
           '<span class="cat">' + K.esc(p.cat) + '</span>' +
-          '<strong>' + K.esc(p.title) + '</strong>' +
+          '<strong lang="fa" dir="rtl">' + K.esc(p.title) + '</strong>' +
         '</div>' +
         '<div class="blog-card-body">' +
-          '<p>' + K.esc(p.excerpt) + '</p>' +
-          '<div class="blog-meta"><span>' + K.esc(p.date || '') + ' • ' + K.esc(p.readTime || '') + '</span><span class="blog-more">خواندن مقاله ‹</span></div>' +
+          '<p lang="fa" dir="rtl">' + K.esc(p.excerpt) + '</p>' +
+          '<div class="blog-meta"><span>' + K.esc(K.tr(p.date || '')) + ' • ' + K.esc(K.tr(p.readTime || '')) + '</span><span class="blog-more">خواندن مقاله ‹</span></div>' +
         '</div>' +
       '</a>';
     }).join('');
@@ -290,20 +290,20 @@
 
     function updateHead(total) {
       var g = state.cat && state.cat !== 'all' ? K.genreInfo(state.cat) : null;
-      var title = 'فروشگاه رمان‌های انگلیسی';
-      var desc = 'بیش از ۸۰۰ رمان انگلیسی اصل با کاور واقعی، تخفیف ویژه و ارسال سریع';
-      if (g) { title = 'رمان‌های ' + g.label; desc = g.desc + ' — ' + faPage(K.genreCount(state.cat)) + ' عنوان در کوکوبوک'; }
-      if (state.q) { title = 'نتیجهٔ جست‌وجو برای «' + state.q + '»'; desc = 'جست‌وجو در میان بیش از ۸۰۰ رمان انگلیسی کوکوبوک'; }
+      var title = K.t('فروشگاه رمان‌های انگلیسی', 'English Novel Store');
+      var desc = K.t('بیش از ۸۰۰ رمان انگلیسی اصل با کاور واقعی، تخفیف ویژه و ارسال سریع', 'Over 800 authentic English novels with real covers, special discounts and fast shipping');
+      if (g) { title = K.isEn() ? (g.label + ' Novels') : ('رمان‌های ' + g.label); desc = g.desc + K.t(' — ', ' — ') + faPage(K.genreCount(state.cat)) + K.t(' عنوان در کوکوبوک', ' titles at Kokobook'); }
+      if (state.q) { title = K.t('نتیجهٔ جست‌وجو برای «', 'Search results for “') + state.q + K.t('»', '”'); desc = K.t('جست‌وجو در میان بیش از ۸۰۰ رمان انگلیسی کوکوبوک', 'Search across more than 800 English novels at Kokobook'); }
       document.getElementById('pageTitle').textContent = title;
       document.getElementById('pageDesc').textContent = desc;
-      document.title = title + ' | کوکوبوک';
+      document.title = title + K.t(' | کوکوبوک', ' | Kokobook');
       var bcG = document.getElementById('bcGenre'), bcGT = document.getElementById('bcGenreTxt');
       if (g) { bcG.classList.remove('hidden'); bcGT.classList.remove('hidden'); bcGT.textContent = g.label; bcGT.className = 'current'; }
       else { bcG.classList.add('hidden'); bcGT.classList.add('hidden'); }
       var bcS = document.getElementById('bcSearch'), bcST = document.getElementById('bcSearchTxt');
       if (state.q) { bcS.classList.remove('hidden'); bcST.classList.remove('hidden'); bcST.textContent = '«' + state.q + '»'; bcST.className = 'current'; }
       else { bcS.classList.add('hidden'); bcST.classList.add('hidden'); }
-      document.getElementById('shopCount').innerHTML = '<b>' + faPage(total) + '</b> رمان پیدا شد' + (state.q || g ? ' • فیلتر فعال' : '');
+      document.getElementById('shopCount').innerHTML = '<b>' + faPage(total) + '</b> ' + K.t('رمان پیدا شد', 'novels found') + (state.q || g ? K.t(' • فیلتر فعال', ' • Filter active') : '');
     }
 
     function pageNumbers(current, total) {
@@ -332,7 +332,7 @@
       html += '<button type="button" class="page-btn" data-page="' + totalPages + '"' + (cur === totalPages ? ' disabled' : '') + ' title="آخرین صفحه">آخر</button>';
       html += '<form class="jump-form" id="jumpForm"><label for="jumpInput">پرش به صفحه</label><input id="jumpInput" type="number" min="1" max="' + totalPages + '" inputmode="numeric" aria-label="شماره صفحه"><button type="submit">برو</button></form>';
       pagination.innerHTML = html;
-      pageStatus.innerHTML = 'صفحهٔ <b>' + faPage(cur) + '</b> از <b>' + faPage(totalPages) + '</b> • هر صفحه ' + faPage(K.PER_PAGE) + ' کتاب';
+      pageStatus.innerHTML = K.t('صفحهٔ <b>', 'Page <b>') + faPage(cur) + K.t('</b> از <b>', '</b> of <b>') + faPage(totalPages) + K.t('</b> • هر صفحه ', '</b> • ') + faPage(K.PER_PAGE) + K.t(' کتاب', ' books per page');
       pagination.querySelectorAll('button[data-page]').forEach(function (b) {
         b.addEventListener('click', function () {
           var p = parseInt(b.getAttribute('data-page'), 10);
@@ -370,7 +370,7 @@
       grid.innerHTML = slice.map(K.bookCardHtml).join('');
       renderPagination(total, totalPages);
       var g = state.cat && state.cat !== 'all' ? K.genreInfo(state.cat) : null;
-      document.getElementById('shopCount').innerHTML = '<b>' + faPage(total) + '</b> رمان' + (g ? ' در ژانر «' + g.label + '»' : '') + (state.q ? ' برای «' + K.esc(state.q) + '»' : '') + ' • صفحهٔ ' + faPage(state.page) + ' از ' + faPage(totalPages);
+      document.getElementById('shopCount').innerHTML = '<b>' + faPage(total) + '</b> ' + K.t('رمان', 'novels') + (g ? K.t(' در ژانر «', ' in ') + g.label + K.t('»', '') : '') + (state.q ? K.t(' برای «', ' for “') + K.esc(state.q) + K.t('»', '”') : '') + K.t(' • صفحهٔ ', ' • Page ') + faPage(state.page) + K.t(' از ', ' of ') + faPage(totalPages);
     }
 
     function resetAll() {
@@ -459,9 +459,9 @@
       ['نویسنده', n.a ? '<span class="en">' + K.esc(n.a) + '</span>' : '—'],
       ['نوع جلد', K.esc(n.b || 'شومیز')],
       ['قطع کتاب', K.esc(n.sz || 'رقعی')],
-      ['تعداد صفحات', n.pg ? K.faDigits(K.esc(n.pg)) + ' صفحه' : '—'],
+      [K.t('تعداد صفحات', 'Pages'), n.pg ? K.faDigits(K.esc(n.pg)) + K.t(' صفحه', ' pages') : '—'],
       ['سطح زبانی', K.esc(n.lv || '—')],
-      ['ژانر', genreKeys.map(function (k) { return K.genreInfo(k).label; }).join('، ')],
+      [K.t('ژانر', 'Genre'), genreKeys.map(function (k) { return K.genreInfo(k).label; }).join(K.listSep())],
       ['کد کالا (SKU)', '<span class="en">' + K.esc(n.sku || ('ZM-' + n.id)) + '</span>']
     ].map(function (r) { return '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td></tr>'; }).join('');
 
@@ -489,7 +489,7 @@
           '<div class="price-box">' +
             '<div class="price-row">' +
               '<span class="price-big" id="bigPrice">' + K.num(n.p) + '<small>تومان</small></span>' +
-              (n.o > n.p ? '<span class="price-old-big">' + K.num(n.o) + ' تومان</span>' : '') +
+              (n.o > n.p ? '<span class="price-old-big">' + K.price(n.o) + '</span>' : '') +
             '</div>' +
             (save > 0 ? '<span class="save-note">' + K.faDigits(n.off) + '٪ تخفیف • ' + K.num(save) + ' تومان صرفه‌جویی</span>' : '') +
             '<div class="installment-note">' + K.ICON.card + ' امکان پرداخت اقساطی با اسنپ‌پی در مرحلهٔ پرداخت</div>' +
@@ -512,8 +512,8 @@
             '<button type="button" class="btn btn-primary btn-lg" id="addToCartBtn"' + (out ? ' disabled' : '') + '>' + K.ICON.cart + (out ? 'ناموجود' : 'افزودن به سبد خرید') + '</button>' +
             '<button type="button" class="btn btn-outline btn-lg" id="wishBtn2">' + (wished ? K.ICON.heart + 'در علاقه‌مندی‌ها' : K.ICON.heartO + 'افزودن به علاقه‌مندی') + '</button>' +
           '</div>' +
-          '<div style="font-size:11.5px;color:var(--muted)">جمع سفارش: <b id="lineTotal" style="color:var(--ink)">' + K.price(n.p) + '</b> • ارسال رایگان برای سفارش‌های بالای ' + K.num(K.FREE_SHIP_MIN) + ' تومان</div>' +
-          '<div class="product-section"><h3>دربارهٔ این کتاب</h3><p class="product-desc">' + K.esc(n.d || '') + '</p></div>' +
+          '<div style="font-size:11.5px;color:var(--muted)">' + K.t('جمع سفارش: ', 'Order total: ') + '<b id="lineTotal" style="color:var(--ink)">' + K.price(n.p) + '</b>' + K.t(' • ارسال رایگان برای سفارش‌های بالای ', ' • Free shipping on orders over ') + K.num(K.FREE_SHIP_MIN) + K.t(' تومان', ' Toman') + '</div>' +
+          '<div class="product-section"><h3>' + K.t('دربارهٔ این کتاب', 'About This Book') + '</h3><p class="product-desc" lang="fa" dir="rtl">' + K.esc(n.d || '') + '</p></div>' +
           '<div class="product-section"><h3>مشخصات کامل</h3><table class="spec-table"><tbody>' + specs + '</tbody></table></div>' +
         '</div>' +
       '</div>';
@@ -641,9 +641,9 @@
         cartTab.classList.toggle('hidden', wishMode);
         wishTab.classList.toggle('hidden', !wishMode);
       }
-      document.getElementById('cartTitle').textContent = wishMode ? 'علاقه‌مندی‌های شما' : 'سبد خرید شما';
-      document.getElementById('cartDesc').textContent = wishMode ? 'کتاب‌هایی که دوست دارید برای بعد نگه داشته‌اید' : 'کتاب‌های انتخابی‌تان را بررسی کنید و سفارش را نهایی کنید';
-      document.title = (wishMode ? 'علاقه‌مندی‌ها' : 'سبد خرید') + ' | کوکوبوک';
+      document.getElementById('cartTitle').textContent = wishMode ? K.t('علاقه‌مندی‌های شما', 'Your Wishlist') : K.t('سبد خرید شما', 'Your Cart');
+      document.getElementById('cartDesc').textContent = wishMode ? K.t('کتاب‌هایی که دوست دارید برای بعد نگه داشته‌اید', "Books you've saved for later") : K.t('کتاب‌های انتخابی‌تان را بررسی کنید و سفارش را نهایی کنید', 'Review your selected books and complete your order');
+      document.title = (wishMode ? K.t('علاقه‌مندی‌ها', 'Wishlist') : K.t('سبد خرید', 'Cart')) + K.t(' | کوکوبوک', ' | Kokobook');
       if (wishMode) renderWishlist();
     }
 
@@ -671,7 +671,7 @@
           '<div>' +
             '<a class="cart-item-title" href="' + K.href('product', { id: n.id }) + '">' + K.esc(n.t) + '</a>' +
             '<div class="cart-item-sub">' + K.esc(n.a || '') + '</div>' +
-            '<div class="cart-item-sub">قطع: ' + K.esc(it.size || n.sz || 'رقعی') + (it.spiral ? ' • سیمی‌شده (+' + K.num(K.SPIRAL_PRICE) + ' تومان)' : '') + '</div>' +
+            '<div class="cart-item-sub">' + K.t('قطع: ', 'Size: ') + K.esc(K.sizeLabel(it.size || n.sz || 'رقعی')) + (it.spiral ? K.t(' • سیمی‌شده (+', ' • Spiral-bound (+') + K.num(K.SPIRAL_PRICE) + K.t(' تومان)', ' Toman)') : '') + '</div>' +
           '</div>' +
           '<div class="cart-item-side">' +
             '<div class="cart-item-price">' + K.price(it.total) + '</div>' +
@@ -699,8 +699,8 @@
       var remain = Math.max(0, K.FREE_SHIP_MIN - subtotal);
       var pct = Math.min(100, Math.round(subtotal / K.FREE_SHIP_MIN * 100));
       document.getElementById('freeShipBox').innerHTML = remain > 0
-        ? 'با خرید <b>' + K.price(remain) + '</b> بیشتر، ارسال شما <b>رایگان</b> می‌شود.<div class="progress"><i style="width:' + pct + '%"></i></div>'
-        : '<b>تبریک!</b> ارسال سفارش شما رایگان است. 🎉 <div class="progress"><i style="width:100%"></i></div>';
+        ? (K.isEn() ? 'Add <b>' + K.price(remain) + '</b> more to get <b>free shipping</b>.<div class="progress"><i style="width:' + pct + '%"></i></div>' : 'با خرید <b>' + K.price(remain) + '</b> بیشتر، ارسال شما <b>رایگان</b> می‌شود.<div class="progress"><i style="width:' + pct + '%"></i></div>')
+        : (K.isEn() ? '<b>Congratulations!</b> Your order ships free. 🎉 <div class="progress"><i style="width:100%"></i></div>' : '<b>تبریک!</b> ارسال سفارش شما رایگان است. 🎉 <div class="progress"><i style="width:100%"></i></div>');
       document.getElementById('payableTotal').textContent = K.price(total);
     }
 
@@ -763,11 +763,11 @@
       if (e) e.classList.toggle('show', show);
     }
     function faDateToday() {
-      try { return new Intl.DateTimeFormat('fa-IR', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date()); }
-      catch (e) { return 'امروز'; }
+      try { return new Intl.DateTimeFormat(K.isEn() ? 'en-US' : 'fa-IR', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date()); }
+      catch (e) { return K.t('امروز', 'Today'); }
     }
     function faTimeNow() {
-      try { return new Intl.DateTimeFormat('fa-IR', { hour: '2-digit', minute: '2-digit' }).format(new Date()); }
+      try { return new Intl.DateTimeFormat(K.isEn() ? 'en-US' : 'fa-IR', { hour: '2-digit', minute: '2-digit' }).format(new Date()); }
       catch (e) { return ''; }
     }
 
@@ -829,8 +829,8 @@
       cartTab.classList.add('hidden');
       wishTab.classList.add('hidden');
       document.getElementById('cartTabs').classList.add('hidden');
-      document.getElementById('cartTitle').textContent = 'سفارش ثبت شد';
-      document.getElementById('cartDesc').textContent = 'از خرید شما سپاسگزاریم؛ جزئیات سفارش در ادامه آمده است';
+      document.getElementById('cartTitle').textContent = K.t('سفارش ثبت شد', 'Order Placed');
+      document.getElementById('cartDesc').textContent = K.t('از خرید شما سپاسگزاریم؛ جزئیات سفارش در ادامه آمده است', 'Thank you for your purchase! Your order details are below.');
       var itemsHtml = o.items.map(function (it) {
         return '<div><span>' + K.esc(it.t) + ' × ' + K.faDigits(it.qty) + '</span><b>' + K.price(it.price * it.qty) + '</b></div>';
       }).join('');
@@ -896,18 +896,18 @@
       return '<a class="blog-card" href="' + K.href('blog', { post: p.id }) + '">' +
         '<div class="blog-cover" style="background:linear-gradient(135deg,' + (p.grad || '#1c61e7,#4f8cff') + ')">' +
           '<span class="cat">' + K.esc(p.cat) + '</span>' +
-          '<strong>' + K.esc(p.title) + '</strong>' +
+          '<strong lang="fa" dir="rtl">' + K.esc(p.title) + '</strong>' +
         '</div>' +
         '<div class="blog-card-body">' +
-          '<p>' + K.esc(p.excerpt) + '</p>' +
-          '<div class="blog-meta"><span>' + K.esc(p.date || '') + ' • ' + K.esc(p.readTime || '') + '</span><span class="blog-more">خواندن مقاله ‹</span></div>' +
+          '<p lang="fa" dir="rtl">' + K.esc(p.excerpt) + '</p>' +
+          '<div class="blog-meta"><span>' + K.esc(K.tr(p.date || '')) + ' • ' + K.esc(K.tr(p.readTime || '')) + '</span><span class="blog-more">خواندن مقاله ‹</span></div>' +
         '</div>' +
       '</a>';
     }
 
     function sideBox(posts, currentId) {
       var links = posts.map(function (p, i) {
-        return '<a class="side-link' + (p.id === currentId ? ' active' : '') + '" href="' + K.href('blog', { post: p.id }) + '"><span class="num">' + K.faDigits(i + 1) + '</span><span>' + K.esc(p.title) + '</span></a>';
+        return '<a class="side-link' + (p.id === currentId ? ' active' : '') + '" href="' + K.href('blog', { post: p.id }) + '"><span class="num">' + K.faDigits(i + 1) + '</span><span lang="fa" dir="rtl">' + K.esc(p.title) + '</span></a>';
       }).join('');
       return '<aside class="blog-side">' +
         '<div class="panel"><h2 class="panel-title">' + K.ICON.book + 'مقالات مجله</h2><div class="side-links">' + links + '</div></div>' +
@@ -927,7 +927,7 @@
           '<aside class="blog-side">' +
             '<div class="panel"><h2 class="panel-title">' + K.ICON.book + 'تازه‌ترین مقالات</h2><div class="side-links">' +
               posts.slice(0, 6).map(function (p, i) {
-                return '<a class="side-link" href="' + K.href('blog', { post: p.id }) + '"><span class="num">' + K.faDigits(i + 1) + '</span><span>' + K.esc(p.title) + '</span></a>';
+                return '<a class="side-link" href="' + K.href('blog', { post: p.id }) + '"><span class="num">' + K.faDigits(i + 1) + '</span><span lang="fa" dir="rtl">' + K.esc(p.title) + '</span></a>';
               }).join('') +
             '</div></div>' +
             '<div class="panel"><h2 class="panel-title">' + K.ICON.cart + 'خرید رمان انگلیسی</h2>' +
@@ -938,7 +938,7 @@
     }
 
     function renderArticle(p, posts) {
-      document.title = p.title + ' | مجلهٔ کوکوبوک';
+      document.title = p.title + K.t(' | مجلهٔ کوکوبوک', ' | Kokobook Journal');
       document.getElementById('blogBreadcrumb').innerHTML = '<a href="' + K.href('home') + '">صفحه اصلی</a><span>›</span><a href="' + K.href('blog') + '">مجلهٔ کوکوبوک</a><span>›</span><span class="current">' + K.esc(p.title) + '</span>';
       var body = (p.body || []).map(function (par) { return '<p>' + par + '</p>'; }).join('');
       var rel = relatedMap[p.id] || { cat: 'trend', label: 'رمان‌های پیشنهادی' };
@@ -946,13 +946,13 @@
       blogRoot.innerHTML =
         '<div class="blog-page-layout" style="margin-top:4px">' +
           '<article class="article">' +
-            '<div class="article-cover" style="background:linear-gradient(135deg,' + (p.grad || '#1c61e7,#4f8cff') + ')"><span class="cat">' + K.esc(p.cat) + '</span><h1>' + K.esc(p.title) + '</h1></div>' +
+            '<div class="article-cover" style="background:linear-gradient(135deg,' + (p.grad || '#1c61e7,#4f8cff') + ')"><span class="cat">' + K.esc(p.cat) + '</span><h1 lang="fa" dir="rtl">' + K.esc(p.title) + '</h1></div>' +
             '<div class="article-meta">' +
               '<span>' + K.ICON.clock + K.esc(p.date || '') + '</span>' +
-              '<span>' + K.ICON.book + 'زمان مطالعه: ' + K.esc(p.readTime || '۵ دقیقه') + '</span>' +
+              '<span>' + K.ICON.book + K.t('زمان مطالعه: ', 'Reading time: ') + K.esc(K.tr(p.readTime || '۵ دقیقه')) + '</span>' +
               '<span>' + K.ICON.users + 'تیم تحریریهٔ کوکوبوک</span>' +
             '</div>' +
-            '<div class="article-body">' + body + '</div>' +
+            '<div class="article-body" lang="fa" dir="rtl">' + body + '</div>' +
             '<div class="article-cta"><p>💡 می‌خواهید همین حالا کتاب‌های این مقاله را ببینید؟</p><a class="btn btn-primary btn-sm" href="' + K.href('shop') + '">رفتن به فروشگاه رمان‌ها</a></div>' +
             (relBooks.length ?
               '<div class="product-section" style="margin-top:24px">' +
@@ -1214,7 +1214,7 @@
     /* ---------- account view (normal user) ---------- */
     function renderAccount(user) {
       var orders = userOrders(user);
-      var initial = String(user.name || 'ک').trim().charAt(0) || 'ک';
+      var initial = String(user.name || K.t('ک', 'U')).trim().charAt(0) || K.t('ک', 'U');
       var identShow = user.phone || user.email || user.id || '';
       var ordersHtml = '';
       if (!orders.length) {
