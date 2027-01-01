@@ -1,0 +1,8 @@
+# کوکوبوک — پوشهٔ داده‌ها (JSONها، دیتابیس SQLite، فایل قفل نصب، کش) هرگز مستقیماً از وب قابل خواندن نباشد
+<IfModule mod_authz_core.c>
+  Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+  Order allow,deny
+  Deny from all
+</IfModule>
