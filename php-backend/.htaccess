@@ -1,0 +1,60 @@
+# =====================================================================
+#  کوکوبوک — تنظیمات امنیتی Apache (cPanel / DirectAdmin)
+#  همهٔ بخش‌ها داخل <IfModule> هستند تا روی سرورهای بدون آن ماژول خطای 500 ندهند.
+# =====================================================================
+
+# پیش‌فرض کدگذاری UTF-8 برای فایل‌های متنی (HTML/CSS/JS)
+AddDefaultCharset UTF-8
+
+# غیرفعال‌کردن فهرست فایل‌های پوشه
+<IfModule mod_autoindex.c>
+  Options -Indexes
+</IfModule>
+
+# سربرگ‌های امنیتی پایه (API این سربرگ‌ها را خودش هم می‌فرستد)
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "geolocation=(), microphone=(), camera=()"
+</IfModule>
+
+# ---------------------------------------------------------------------
+#  مسدودسازی دسترسی مستقیم مرورگر به فایل‌های حساس
+#  (config.php و db.php فقط باید توسط PHP خوانده شوند، نه از وب)
+# ---------------------------------------------------------------------
+<IfModule mod_authz_core.c>
+  <FilesMatch "^(config\.php|config\.example\.php|db\.php|schema\.sql|schema\.sqlite\.sql|installed\.lock|DEPLOY-FA\.md|API\.md)$">
+    Require all denied
+  </FilesMatch>
+</IfModule>
+<IfModule !mod_authz_core.c>
+  <FilesMatch "^(config\.php|config\.example\.php|db\.php|schema\.sql|schema\.sqlite\.sql|installed\.lock|DEPLOY-FA\.md|API\.md)$">
+    Order allow,deny
+    Deny from all
+  </FilesMatch>
+</IfModule>
+
+# پسوندهای خطرناک در هر نقطه از پوشه
+<IfModule mod_authz_core.c>
+  <FilesMatch "\.(sql|sqlite|sqlite3|db|lock|md|log|bak|old|orig|ini)$">
+    Require all denied
+  </FilesMatch>
+</IfModule>
+<IfModule !mod_authz_core.c>
+  <FilesMatch "\.(sql|sqlite|sqlite3|db|lock|md|log|bak|old|orig|ini)$">
+    Order allow,deny
+    Deny from all
+  </FilesMatch>
+</IfModule>
+
+# مسدودسازی پوشهٔ data/ (دیتابیس SQLite، JSONهای داده، کش) و فایل‌های api/_*
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^(data)(/|$) - [F,L]
+  RewriteRule ^api/_ - [F,L]
+</IfModule>
+
+# پیش‌فرض صفحهٔ ریشه: اگر فرانت‌اند استاتیک (index.html) کنار API قرار گرفت، همان نمایش داده می‌شود؛
+# در غیر این صورت صفحهٔ وضعیت API (index.php)
+DirectoryIndex index.html index.php
