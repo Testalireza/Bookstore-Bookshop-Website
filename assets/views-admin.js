@@ -626,7 +626,7 @@
       var q = custQuery.toLowerCase();
       if (q) list = list.filter(function (c) { return (c.name || '').toLowerCase().indexOf(q) !== -1 || (c.phone || '').indexOf(q) !== -1; });
       var cards = list.map(function (c) {
-        var initial = (c.name || K.t('م', 'C')).trim().charAt(0);
+        var initial = String(c.name || K.t('م', 'C')).trim().charAt(0);
         var tags = c.tags.map(function (t) { return '<span class="tag ' + t.cls + '">' + t.t + '</span>'; }).join('');
         return '<div class="customer-card">' +
           '<div class="customer-head"><span class="avatar">' + K.esc(initial) + '</span><div><div class="customer-name">' + K.esc(c.name) + '</div><div class="customer-phone">' + K.esc(c.phone || '') + (c.city ? ' • ' + K.esc(c.city) : '') + '</div></div></div>' +
@@ -674,7 +674,7 @@
       var list = K.banners();
       var items = list.map(function (b, i) {
         return '<div class="slide-admin-item">' +
-          '<div class="slide-thumb" style="background-image:url(' + K.esc(b.image || 'assets/hero-novels.webp') + ')"></div>' +
+          '<div class="slide-thumb" style="background-image:url(' + K.esc(K.safeUrl(b.image) || 'assets/hero-novels.webp') + ')"></div>' +
           '<div class="slide-admin-info"><strong>' + K.esc(K.tr(b.title)) + '</strong><span>' + K.esc(K.tr(b.kicker || '')) + K.t(' • لینک: ', ' • Link: ') + K.esc(b.link || '—') + '</span></div>' +
           '<label class="switch" title="نمایش در اسلایدر"><input type="checkbox" data-slide-toggle="' + i + '"' + (b.active !== false ? ' checked' : '') + '><span class="switch-slider"></span></label>' +
           '<div class="row-actions">' +
@@ -782,7 +782,7 @@
       var rows = posts.map(function (p, i) {
         return '<tr>' +
           '<td><span style="display:inline-block;width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,' + K.esc(p.grad || '#1c61e7,#4f8cff') + ')"></span></td>' +
-          '<td data-no-i18n><b style="font-size:12.5px;color:var(--ink)">' + K.esc(p.title) + '</b><br><small style="color:var(--muted)">' + K.esc(p.excerpt || '').slice(0, 80) + '…</small></td>' +
+          '<td data-no-i18n><b style="font-size:12.5px;color:var(--ink)">' + K.esc(p.title) + '</b><br><small style="color:var(--muted)">' + K.esc(String(p.excerpt || '').slice(0, 80)) + '…</small></td>' +
           '<td>' + K.esc(p.cat || '') + '</td>' +
           '<td>' + K.esc(p.date || '') + '</td>' +
           '<td><div class="row-actions">' +
@@ -874,7 +874,81 @@
     /* ============================================================
        BACKUP
        ============================================================ */
-    var BACKUP_KEYS = ['kb_catalog', 'kb_orders', 'kb_order_meta', 'kb_customer_notes', 'kb_banners', 'kb_blog', 'kb_admin_auth', 'kb_wish', 'kb_cart'];
+    /* هش گذرواژهٔ مدیر (kb_admin_auth) عمداً در خروجی و بازیابی نیست */
+    var BACKUP_KEYS = ['kb_catalog', 'kb_orders', 'kb_order_meta', 'kb_customer_notes', 'kb_banners', 'kb_blog', 'kb_wish', 'kb_cart'];
+    function backupIsPlain(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
+    function backupIsUnsafeKey(k) { return k === '__proto__' || k === 'constructor' || k === 'prototype'; }
+    function backupClean(v, depth) {
+      if (depth > 8) return undefined;
+      if (v === null) return null;
+      var t = typeof v;
+      if (t === 'string') return v.length > 200000 ? v.slice(0, 200000) : v;
+      if (t === 'number') return isFinite(v) ? v : 0;
+      if (t === 'boolean') return v;
+      if (t !== 'object') return undefined;
+      if (Array.isArray(v)) {
+        var arr = [];
+        for (var i = 0; i < v.length && i < 5000; i++) { var cv = backupClean(v[i], depth + 1); if (cv !== undefined) arr.push(cv); }
+        return arr;
+      }
+      var out = {};
+      var keys = Object.keys(v);
+      for (var j = 0; j < keys.length; j++) {
+        var k = keys[j];
+        if (backupIsUnsafeKey(k)) continue;
+        var c2 = backupClean(v[k], depth + 1);
+        if (c2 !== undefined) out[k] = c2;
+      }
+      return out;
+    }
+    function backupIsIdArray(v) { return Array.isArray(v) && v.every(function (x) { return typeof x === 'string' || typeof x === 'number'; }); }
+    function backupIsObjArray(v) { return Array.isArray(v) && v.every(function (x) { return backupIsPlain(x); }); }
+    /* اعتبارسنجی ساختار فایل پشتیبان؛ خروجی: {data، bad} */
+    function backupValidateKeys(keys) {
+      var data = {};
+      var bad = [];
+      var has = function (k) { return Object.prototype.hasOwnProperty.call(keys, k); };
+      if (has('kb_catalog')) {
+        var c = keys.kb_catalog;
+        if (c === null) data.kb_catalog = null;
+        else if (backupIsPlain(c) && (c.deleted === undefined || backupIsIdArray(c.deleted)) && (c.edits === undefined || backupIsPlain(c.edits)) && (c.added === undefined || backupIsObjArray(c.added))) {
+          var cl = backupClean(c, 0);
+          cl.deleted = (cl.deleted || []).map(String);
+          cl.added = (cl.added || []).filter(function (n) { return n && n.id !== undefined && n.id !== null; });
+          cl.edits = cl.edits || {};
+          data.kb_catalog = cl;
+        } else bad.push('kb_catalog');
+      }
+      if (has('kb_orders')) {
+        var o = keys.kb_orders;
+        if (o === null) data.kb_orders = null;
+        else if (backupIsObjArray(o) && o.every(function (x) { return x.id !== undefined && (x.items === undefined || backupIsObjArray(x.items)); })) data.kb_orders = backupClean(o, 0);
+        else bad.push('kb_orders');
+      }
+      ['kb_order_meta', 'kb_customer_notes'].forEach(function (k) {
+        if (!has(k)) return;
+        if (keys[k] === null) data[k] = null;
+        else if (backupIsPlain(keys[k])) data[k] = backupClean(keys[k], 0);
+        else bad.push(k);
+      });
+      ['kb_banners', 'kb_blog'].forEach(function (k) {
+        if (!has(k)) return;
+        if (keys[k] === null) data[k] = null;
+        else if (backupIsObjArray(keys[k])) data[k] = backupClean(keys[k], 0);
+        else bad.push(k);
+      });
+      if (has('kb_wish')) {
+        if (keys.kb_wish === null) data.kb_wish = null;
+        else if (backupIsIdArray(keys.kb_wish)) data.kb_wish = backupClean(keys.kb_wish, 0);
+        else bad.push('kb_wish');
+      }
+      if (has('kb_cart')) {
+        if (keys.kb_cart === null) data.kb_cart = null;
+        else if (backupIsObjArray(keys.kb_cart) && keys.kb_cart.every(function (x) { return x.key !== undefined && x.key !== null; })) data.kb_cart = backupClean(keys.kb_cart, 0);
+        else bad.push('kb_cart');
+      }
+      return { data: data, bad: bad };
+    }
     function collectBackup() {
       var data = { app: 'kokobook', version: 2, exportedAt: new Date().toISOString(), keys: {} };
       BACKUP_KEYS.forEach(function (k) {
@@ -919,12 +993,16 @@
         var reader = new FileReader();
         reader.onload = function () {
           var parsed;
+          if (typeof reader.result !== 'string' || reader.result.length > 20000000) { K.toast('فایل پشتیبان معتبر نیست', 'err'); return; }
           try { parsed = JSON.parse(reader.result); } catch (err) { K.toast('فایل پشتیبان معتبر نیست', 'err'); return; }
-          if (!parsed || !parsed.keys || typeof parsed.keys !== 'object') { K.toast('ساختار فایل پشتیبان درست نیست', 'err'); return; }
+          if (!parsed || !backupIsPlain(parsed.keys) || (parsed.app !== undefined && parsed.app !== 'kokobook')) { K.toast('ساختار فایل پشتیبان درست نیست', 'err'); return; }
+          var vres = backupValidateKeys(parsed.keys);
+          if (vres.bad.length || !Object.keys(vres.data).length) { K.toast('ساختار فایل پشتیبان درست نیست', 'err'); return; }
           confirmModal('بازیابی از پشتیبان', 'داده‌های فعلی فروشگاه با محتوای فایل پشتیبان جایگزین می‌شوند. ادامه می‌دهید؟', 'بازیابی کن', function () {
             BACKUP_KEYS.forEach(function (k) {
-              if (Object.prototype.hasOwnProperty.call(parsed.keys, k)) K.lsSet(k, parsed.keys[k]);
-              else K.lsDel(k);
+              if (Object.prototype.hasOwnProperty.call(vres.data, k)) {
+                if (vres.data[k] === null) K.lsDel(k); else K.lsSet(k, vres.data[k]);
+              } else K.lsDel(k);
             });
             K.invalidateCatalog();
             K.toast('داده‌ها بازیابی شدند؛ در حال بازخوانی…', 'ok');
