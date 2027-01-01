@@ -16,6 +16,14 @@ plain static files on GitHub Pages.
 
 <p align="center"><img src="assets/logo.png" alt="Kokobook logo" width="96"></p>
 
+### 📸 Screenshots
+
+| Home — فارسی (RTL) | Home — English (LTR) |
+|---|---|
+| ![Home page in Persian](docs/home-fa.png) | ![Home page in English](docs/home-en.png) |
+| **Product page — English** | **Admin dashboard — English** |
+| ![Product page in English](docs/product-en.png) | ![Admin dashboard in English](docs/admin-en.png) |
+
 ---
 
 ## ✨ Highlights
@@ -60,6 +68,7 @@ assets/
 ├── logo.png / logo-white.png
 ├── style.css         RTL-first design + `html[dir="ltr"]` layout overrides
 └── fonts/            Vazirmatn (woff 400–900, self-hosted)
+docs/                 screenshots used in this README
 ```
 
 ---
