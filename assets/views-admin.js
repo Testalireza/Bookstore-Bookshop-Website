@@ -7,6 +7,12 @@
   var K = window.KB;
   window.KBViews = window.KBViews || {};
 
+  /* panel state kept at module scope so a language switch (re-render) stays on the same tab/filters */
+  var currentTab = 'dashboard';
+  var cms = { page: 1, q: '', cat: 'all' };
+  var orderState = { status: 'all' };
+  var custQuery = '';
+
   window.KBViews.admin = function (root, params) {
     /* گیت ورود: بدون نشست فعال مدیر، مستقیم به صفحهٔ ورود/ثبت‌نام هدایت می‌شود */
     if (!K.adminHasSession()) {
@@ -14,6 +20,11 @@
       K.go('auth', {}, { replace: true });
       return;
     }
+    /* language toggle inside the admin panel (login screen + sidebar) */
+    if (root) root.addEventListener('click', function (ev) {
+      var lb = ev.target && ev.target.closest ? ev.target.closest('.lang-toggle') : null;
+      if (lb) { ev.preventDefault(); K.toggleLang(); }
+    });
     /* پنل مدیریت هدر/فوتر فروشگاه را نشان نمی‌دهد */
     var hdr = document.getElementById('site-header');
     if (hdr) { hdr.style.display = 'none'; hdr.innerHTML = ''; }
@@ -23,6 +34,7 @@
     root.innerHTML =
       '<div id="loginScreen" class="admin-login-screen">' +
         '<div class="login-card">' +
+          '<div class="admin-lang">' + K.langToggleHtml('langToggleAdmin') + '</div>' +
           '<div class="login-logo"><img src="assets/logo.png" alt="کوکوبوک"><strong>پنل مدیریت کوکوبوک</strong><span>ورود اختصاصی مدیر فروشگاه</span></div>' +
           '<form class="login-form" id="loginForm" novalidate autocomplete="on">' +
             '<div class="login-field"><label for="loginUser">نام کاربری</label><div class="login-input-wrap"><input id="loginUser" name="username" type="text" autocomplete="username" placeholder="username" spellcheck="false" autocapitalize="off"></div></div>' +
@@ -117,7 +129,7 @@
     ];
     var TAB_TITLES = {};
     TABS.forEach(function (t) { TAB_TITLES[t.id] = t.label; });
-    var currentTab = 'dashboard';
+    /* currentTab / cms / orderState / custQuery live at module scope (see top of this file) */
 
     function shellHtml() {
       var tabs = TABS.map(function (t) {
@@ -128,7 +140,7 @@
           '<div class="admin-side-brand"><img src="assets/logo.png" alt="کوکوبوک"><div><strong>کوکوبوک</strong><span>پنل مدیریت فروشگاه</span></div></div>' +
           tabs +
           '<div class="admin-side-sep"></div>' +
-          '<div class="admin-side-bottom">' +
+          '<div class="admin-side-bottom">' + K.langToggleHtml('langToggleAdmin') +
             '<a class="admin-tab store" href="' + K.href('home') + '">' + K.ICON.left + '<span>بازگشت به فروشگاه ↗</span></a>' +
             '<button type="button" class="admin-tab danger" id="logoutBtn">' + K.ICON.logout + '<span>خروج از پنل</span></button>' +
           '</div>' +
@@ -136,7 +148,7 @@
         '<div class="admin-main">' +
           '<div class="admin-topbar">' +
             '<h1 id="adminPageTitle">' + TAB_TITLES.dashboard + '</h1>' +
-            '<div class="who"><span class="avatar">م</span><span>مدیر فروشگاه • <b>نشست فعال</b></span></div>' +
+            '<div class="who"><span class="avatar">' + K.t('م', 'A') + '</span><span>مدیر فروشگاه • <b>نشست فعال</b></span></div>' +
           '</div>' +
           '<div class="admin-section" id="sec-dashboard"></div>' +
           '<div class="admin-section" id="sec-products"></div>' +
@@ -322,12 +334,12 @@
     /* ============================================================
        CMS: NOVELS
        ============================================================ */
-    var cms = { page: 1, q: '', cat: 'all' };
+    /* cms declared at module scope */
     var CMS_PAGE_SIZE = 12;
 
     function renderProducts() {
       var sec = document.getElementById('sec-products');
-      var gopts = '<option value="all">همهٔ ژانرها</option>' + K.genres.map(function (g) { return '<option value="' + g.key + '"' + (cms.cat === g.key ? ' selected' : '') + '>' + g.label + '</option>'; }).join('');
+      var gopts = '<option value="all">همهٔ ژانرها</option>' + K.genreList().map(function (g) { return '<option value="' + g.key + '"' + (cms.cat === g.key ? ' selected' : '') + '>' + g.label + '</option>'; }).join('');
       sec.innerHTML =
         '<div class="admin-card">' +
           '<div class="admin-card-head">' +
@@ -381,7 +393,7 @@
         return '<tr>' +
           '<td>' + miniCover(n) + '</td>' +
           '<td><div class="tbl-book"><div><div class="t">' + K.esc(n.t) + (n._added ? ' <span class="pill green" style="font-size:9px;padding:1px 6px">جدید</span>' : '') + '</div><div class="a">' + K.esc(n.a || '—') + '</div></div></div></td>' +
-          '<td>' + K.genreLabels(n).map(function (l) { return K.esc(l); }).join('، ') + '</td>' +
+          '<td>' + K.genreLabels(n).map(function (l) { return K.esc(l); }).join(K.listSep()) + '</td>' +
           '<td><b>' + K.num(n.p) + '</b><br><small style="color:var(--muted);text-decoration:line-through">' + K.num(n.o) + '</small></td>' +
           '<td>' + (n.off > 0 ? '<span class="pill rose">' + K.faDigits(n.off) + '٪</span>' : '—') + '</td>' +
           '<td>' + (out ? '<span class="pill gray">ناموجود</span>' : K.faDigits(n.st)) + '</td>' +
@@ -404,7 +416,7 @@
           var id = b.getAttribute('data-del');
           var nv = K.getNovel(id);
           if (!nv) return;
-          confirmModal('حذف رمان', 'رمان «<b>' + K.esc(nv.t) + '</b>» از کاتالوگ فروشگاه حذف شود؟ این کار از فروشگاه هم حذفش می‌کند.', 'حذف رمان', function () {
+          confirmModal(K.en('Delete Novel'), K.isEn() ? 'Delete ' + '<b>' + K.esc(K.tr(nv.t)) + '</b>' + ' from the store catalog? This also removes it from the shop.' : 'رمان «<b>' + K.esc(nv.t) + '</b>» از کاتالوگ فروشگاه حذف شود؟ این کار از فروشگاه هم حذفش می‌کند.', K.en('Delete Novel'), function () {
             K.deleteNovel(id);
             renderCmsTable();
             K.toast('رمان حذف شد', '');
@@ -436,7 +448,7 @@
       var isNew = !novel;
       var n = novel || { id: '', t: '', a: '', g: ['other'], p: 300000, o: 500000, off: 40, r: 4.5, rv: 10, st: 20, pg: '300', lv: 'متوسط', b: 'شومیز', sz: 'رقعی', d: '', sku: '' };
       var primary = K.primaryGenre(n);
-      var genreOpts = K.genres.filter(function (g) { return g.key !== 'trend'; }).map(function (g) {
+      var genreOpts = K.genreList().filter(function (g) { return g.key !== 'trend'; }).map(function (g) {
         return '<option value="' + g.key + '"' + (g.key === primary ? ' selected' : '') + '>' + g.label + '</option>';
       }).join('');
       var levelOpts = ['مبتدی', 'متوسط', 'متوسط رو به بالا', 'پیشرفته'].map(function (l) { return '<option' + (l === n.lv ? ' selected' : '') + '>' + l + '</option>'; }).join('');
@@ -510,7 +522,7 @@
     /* ============================================================
        ORDERS (CRM)
        ============================================================ */
-    var orderState = { status: 'all' };
+    /* orderState declared at module scope */
 
     function renderOrders() {
       var sec = document.getElementById('sec-orders');
@@ -518,8 +530,8 @@
       var counts = { all: all.length };
       STATUSES.forEach(function (s) { counts[s] = 0; });
       all.forEach(function (o) { if (counts[o.status] !== undefined) counts[o.status]++; });
-      var chips = '<button type="button" class="chip' + (orderState.status === 'all' ? ' active' : '') + '" data-ost="all">همه (' + K.faDigits(counts.all) + ')</button>' +
-        STATUSES.map(function (s) { return '<button type="button" class="chip' + (orderState.status === s ? ' active' : '') + '" data-ost="' + s + '">' + s + ' (' + K.faDigits(counts[s]) + ')</button>'; }).join('');
+      var chips = '<button type="button" class="chip' + (orderState.status === 'all' ? ' active' : '') + '" data-ost="all">' + K.en('All') + ' (' + K.faDigits(counts.all) + ')</button>' +
+        STATUSES.map(function (s) { return '<button type="button" class="chip' + (orderState.status === s ? ' active' : '') + '" data-ost="' + s + '">' + K.esc(K.statusLabel(s)) + ' (' + K.faDigits(counts[s]) + ')</button>'; }).join('');
       var list = all.filter(function (o) { return orderState.status === 'all' || o.status === orderState.status; });
 
       var rows = list.map(function (o) {
@@ -556,7 +568,7 @@
         sel.addEventListener('change', function () {
           var id = sel.getAttribute('data-order-status');
           K.setOrderMeta(id, { status: sel.value });
-          K.toast('وضعیت سفارش ' + id + ' به «' + sel.value + '» تغییر کرد', 'ok');
+          K.toast(K.t('وضعیت سفارش ', 'Order ') + id + K.t(' به «', ' status changed to “') + K.statusLabel(sel.value) + K.t('» تغییر کرد', '”'), 'ok');
           renderOrders();
         });
       });
@@ -607,14 +619,14 @@
     /* ============================================================
        CUSTOMERS (CRM)
        ============================================================ */
-    var custQuery = '';
+    /* custQuery declared at module scope */
     function renderCustomers() {
       var sec = document.getElementById('sec-customers');
       var list = K.customers();
       var q = custQuery.toLowerCase();
       if (q) list = list.filter(function (c) { return (c.name || '').toLowerCase().indexOf(q) !== -1 || (c.phone || '').indexOf(q) !== -1; });
       var cards = list.map(function (c) {
-        var initial = (c.name || 'م').trim().charAt(0);
+        var initial = (c.name || K.t('م', 'C')).trim().charAt(0);
         var tags = c.tags.map(function (t) { return '<span class="tag ' + t.cls + '">' + t.t + '</span>'; }).join('');
         return '<div class="customer-card">' +
           '<div class="customer-head"><span class="avatar">' + K.esc(initial) + '</span><div><div class="customer-name">' + K.esc(c.name) + '</div><div class="customer-phone">' + K.esc(c.phone || '') + (c.city ? ' • ' + K.esc(c.city) : '') + '</div></div></div>' +
@@ -663,7 +675,7 @@
       var items = list.map(function (b, i) {
         return '<div class="slide-admin-item">' +
           '<div class="slide-thumb" style="background-image:url(' + K.esc(b.image || 'assets/hero-novels.webp') + ')"></div>' +
-          '<div class="slide-admin-info"><strong>' + K.esc(b.title) + '</strong><span>' + K.esc(b.kicker || '') + ' • لینک: ' + K.esc(b.link || '—') + '</span></div>' +
+          '<div class="slide-admin-info"><strong>' + K.esc(K.tr(b.title)) + '</strong><span>' + K.esc(K.tr(b.kicker || '')) + K.t(' • لینک: ', ' • Link: ') + K.esc(b.link || '—') + '</span></div>' +
           '<label class="switch" title="نمایش در اسلایدر"><input type="checkbox" data-slide-toggle="' + i + '"' + (b.active !== false ? ' checked' : '') + '><span class="switch-slider"></span></label>' +
           '<div class="row-actions">' +
             '<button type="button" class="icon-action" data-slide-edit="' + i + '" title="ویرایش">' + K.ICON.edit + '</button>' +
@@ -697,7 +709,7 @@
           var i = +b.getAttribute('data-slide-del');
           var arr = K.banners().map(function (x) { return Object.assign({}, x); });
           if (!arr[i]) return;
-          confirmModal('حذف اسلاید', 'اسلاید «<b>' + K.esc(arr[i].title) + '</b>» حذف شود؟', 'حذف اسلاید', function () {
+          confirmModal(K.en('Delete Slide'), K.isEn() ? 'Delete the slide ' + '<b>' + K.esc(K.tr(arr[i].title)) + '</b>' + '?' : 'اسلاید «<b>' + K.esc(arr[i].title) + '</b>» حذف شود؟', K.en('Delete Slide'), function () {
             arr.splice(i, 1);
             K.saveBanners(arr);
             renderSlides();
@@ -770,7 +782,7 @@
       var rows = posts.map(function (p, i) {
         return '<tr>' +
           '<td><span style="display:inline-block;width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,' + K.esc(p.grad || '#1c61e7,#4f8cff') + ')"></span></td>' +
-          '<td><b style="font-size:12.5px;color:var(--ink)">' + K.esc(p.title) + '</b><br><small style="color:var(--muted)">' + K.esc(p.excerpt || '').slice(0, 80) + '…</small></td>' +
+          '<td data-no-i18n><b style="font-size:12.5px;color:var(--ink)">' + K.esc(p.title) + '</b><br><small style="color:var(--muted)">' + K.esc(p.excerpt || '').slice(0, 80) + '…</small></td>' +
           '<td>' + K.esc(p.cat || '') + '</td>' +
           '<td>' + K.esc(p.date || '') + '</td>' +
           '<td><div class="row-actions">' +
@@ -795,7 +807,7 @@
           var i = +b.getAttribute('data-post-del');
           var arr = K.blogPosts().map(function (p) { return Object.assign({}, p); });
           if (!arr[i]) return;
-          confirmModal('حذف مقاله', 'مقالهٔ «<b>' + K.esc(arr[i].title) + '</b>» حذف شود؟', 'حذف مقاله', function () {
+          confirmModal(K.en('Delete Article'), K.isEn() ? 'Delete the article ' + '<b>' + K.esc(K.tr(arr[i].title)) + '</b>' + '?' : 'مقالهٔ «<b>' + K.esc(arr[i].title) + '</b>» حذف شود؟', K.en('Delete Article'), function () {
             arr.splice(i, 1);
             K.saveBlog(arr);
             renderBlog();
@@ -884,7 +896,7 @@
             '<label class="btn btn-soft" for="importBackupFile" style="cursor:pointer">بازیابی از فایل پشتیبان</label>' +
             '<input type="file" id="importBackupFile" accept="application/json,.json" class="hidden">' +
           '</div>' +
-          '<div class="cred-defaults">داده‌های حاضر برای پشتیبان‌گیری: <b>' + K.faDigits(count) + '</b> بخش ذخیره‌شده • رمان‌ها: <b>' + K.faDigits(K.allNovels().length) + '</b> • سفارش‌ها: <b>' + K.faDigits(K.getOrders().length) + '</b></div>' +
+          '<div class="cred-defaults">' + K.t('داده‌های حاضر برای پشتیبان‌گیری: ', 'Data available for backup: ') + '<b>' + K.faDigits(count) + '</b>' + K.t(' بخش ذخیره‌شده • رمان‌ها: ', ' saved sections • Novels: ') + '<b>' + K.faDigits(K.allNovels().length) + '</b>' + K.t(' • سفارش‌ها: ', ' • Orders: ') + '<b>' + K.faDigits(K.getOrders().length) + '</b></div>' +
           '<div class="help-text" style="margin-top:10px">داده‌های فروشگاه در حافظهٔ همین مینی‌اپ/مرورگر (localStorage) نگهداری می‌شوند؛ با پاک شدن حافظه، به فایل پشتیبان نیاز خواهید داشت.</div>' +
         '</div>';
       document.getElementById('downloadBackupBtn').addEventListener('click', function () {
@@ -946,15 +958,15 @@
             '<div class="login-error" id="credOk" style="margin-top:10px;text-align:right;background:var(--green-soft);color:#0b7a46;border-color:#bbe8cf"></div>' +
             '<hr class="divider">' +
             '<h4 style="font-size:13px;font-weight:800;color:var(--ink);margin-bottom:6px">بازگردانی ورود به مقدار پیش‌فرض</h4>' +
-            '<p class="help-text" style="margin-bottom:8px">مقدار پیش‌فرض اولیهٔ پنل: نام کاربری <b>admin</b> و رمز عبور <b>admin</b> است. با این دکمه می‌توانید دوباره به همان مقدار برگردید.</p>' +
+            (K.isEn() ? '<p class="help-text" style="margin-bottom:8px">The panel default is username <b>admin</b> and password <b>admin</b>. Use this button to reset back to those values.</p>' : '<p class="help-text" style="margin-bottom:8px">مقدار پیش‌فرض اولیهٔ پنل: نام کاربری <b>admin</b> و رمز عبور <b>admin</b> است. با این دکمه می‌توانید دوباره به همان مقدار برگردید.</p>') +
             '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn btn-ghost btn-sm" id="resetCredBtn">بازگردانی به admin / admin</button></div>' +
           '</div>' +
           '<div class="admin-card">' +
             '<div class="admin-card-head"><div><h3>امنیت ورود</h3><p>چطور از پنل محافظت می‌شود؟</p></div></div>' +
             '<div class="cred-defaults" style="line-height:2.05">' +
-              '<p>🔐 نام کاربری و رمز عبور به‌صورت <b>هش SHA-256</b> در مرورگر ذخیره می‌شوند و متن سادهٔ رمز جایی نگه داشته نمی‌شود.</p>' +
-              '<p style="margin-top:8px">📱 ورود شما در <b>sessionStorage</b> نگهداری می‌شود؛ مگر گزینهٔ «مرا به خاطر بسپار» را زده باشید که در آن صورت در localStorage می‌ماند.</p>' +
-              '<p style="margin-top:8px">⚠️ <b>یادداشت صادقانه:</b> این یک پنل استاتیک سمت مرورگر است؛ ورود فقط از رابط کاربری محافظت می‌کند و داده‌های فروشگاه هم در همین مرورگر ذخیره می‌شوند. اگر روزی فروشگاه را روی اینترنت با سرور منتشر کردید، حتماً احراز هویت و کنترل دسترسی را سمت سرور پیاده کنید.</p>' +
+              (K.isEn() ? '<p>🔐 The username and password are stored in the browser as a <b>SHA-256 hash</b> and the plain password is never kept anywhere.</p>' : '<p>🔐 نام کاربری و رمز عبور به‌صورت <b>هش SHA-256</b> در مرورگر ذخیره می‌شوند و متن سادهٔ رمز جایی نگه داشته نمی‌شود.</p>') +
+              (K.isEn() ? '<p style="margin-top:8px">📱 Your login is kept in <b>sessionStorage</b>; unless you ticked “Remember me”, in which case it stays in localStorage.</p>' : '<p style="margin-top:8px">📱 ورود شما در <b>sessionStorage</b> نگهداری می‌شود؛ مگر گزینهٔ «مرا به خاطر بسپار» را زده باشید که در آن صورت در localStorage می‌ماند.</p>') +
+              (K.isEn() ? '<p style="margin-top:8px">⚠️ <b>Honest note:</b> This is a static, browser-side panel; the login only guards the interface, and store data is saved in this same browser. If you ever publish the store online with a server, implement authentication and access control on the server.</p>' : '<p style="margin-top:8px">⚠️ <b>یادداشت صادقانه:</b> این یک پنل استاتیک سمت مرورگر است؛ ورود فقط از رابط کاربری محافظت می‌کند و داده‌های فروشگاه هم در همین مرورگر ذخیره می‌شوند. اگر روزی فروشگاه را روی اینترنت با سرور منتشر کردید، حتماً احراز هویت و کنترل دسترسی را سمت سرور پیاده کنید.</p>') +
             '</div>' +
             '<hr class="divider">' +
             '<h4 style="font-size:13px;font-weight:800;color:var(--ink);margin-bottom:6px">وضعیت نشست فعلی</h4>' +
@@ -1005,7 +1017,7 @@
       });
 
       document.getElementById('resetCredBtn').addEventListener('click', function () {
-        confirmModal('بازگردانی اطلاعات ورود', 'نام کاربری و رمز عبور پنل به حالت پیش‌فرض <b>admin / admin</b> برمی‌گردد. ادامه می‌دهید؟', 'بازگردان', function () {
+        confirmModal(K.en('Restore Login Credentials'), K.isEn() ? 'The panel username and password will reset to the default <b>admin / admin</b>. Continue?' : 'نام کاربری و رمز عبور پنل به حالت پیش‌فرض <b>admin / admin</b> برمی‌گردد. ادامه می‌دهید؟', K.en('Restore'), function () {
           K.lsDel('kb_admin_auth');
           showCredOk('اطلاعات ورود به حالت پیش‌فرض admin / admin بازگشت.');
           K.toast('اطلاعات ورود به admin / admin بازگشت', 'ok');
