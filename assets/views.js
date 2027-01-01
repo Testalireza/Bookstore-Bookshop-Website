@@ -93,7 +93,8 @@
         return;
       }
       track.innerHTML = slides.map(function (b) {
-        var img = b.image ? 'background-image:url(' + b.image + ');' : '';
+        var imgUrl = K.safeUrl(b.image);
+        var img = imgUrl ? 'background-image:url(' + K.esc(imgUrl) + ');' : '';
         var btn = b.btn ? '<a class="slide-btn" href="' + (b.link && b.link.charAt(0) === '#' ? K.esc(b.link) : K.href('shop')) + '" data-banner-link="' + K.esc(b.link || 'shop.html') + '">' + K.esc(b.btn) + '<span>‹</span></a>' : '';
         return '<div class="slide theme-' + K.esc(b.theme || 'blue') + '" style="' + img + 'background-color:#0f2f6e">' +
           '<div class="slide-content">' +
@@ -143,7 +144,7 @@
     document.getElementById('genreGrid').innerHTML = shownGenres.map(function (key) {
       var g = K.genreInfo(key);
       return '<a class="genre-card" href="' + K.href('shop', { cat: key }) + '">' +
-        '<span class="genre-ico" style="background:' + g.soft + '">' + g.icon + '</span>' +
+        '<span class="genre-ico" style="background:' + K.safeColor(g.soft, '#f1f5f9') + '">' + g.icon + '</span>' +
         '<strong>' + g.label + '</strong>' +
         '<span>' + K.faDigits(K.genreCount(key)) + ' کتاب</span>' +
       '</a>';
@@ -169,7 +170,7 @@
     var posts = K.blogPosts().slice(0, 4);
     document.getElementById('blogPreview').innerHTML = posts.map(function (p) {
       return '<a class="blog-card" href="' + K.href('blog', { post: p.id }) + '">' +
-        '<div class="blog-cover" style="background:linear-gradient(135deg,' + (p.grad || '#1c61e7,#4f8cff') + ')">' +
+        '<div class="blog-cover" style="background:linear-gradient(135deg,' + K.safeGrad(p.grad) + ')">' +
           '<span class="cat">' + K.esc(p.cat) + '</span>' +
           '<strong lang="fa" dir="rtl">' + K.esc(p.title) + '</strong>' +
         '</div>' +
@@ -450,7 +451,7 @@
 
     var pills = genreKeys.map(function (k) {
       var g = K.genreInfo(k);
-      return '<a class="pill" style="background:' + g.soft + ';color:' + g.color + '" href="' + K.href('shop', { cat: k }) + '">' + g.label + '</a>';
+      return '<a class="pill" style="background:' + K.safeColor(g.soft, '#f1f5f9') + ';color:' + K.safeColor(g.color) + '" href="' + K.href('shop', { cat: k }) + '">' + K.esc(g.label) + '</a>';
     }).join('');
     pills += out ? '<span class="pill rose">ناموجود</span>' : '<span class="pill green">موجود در انبار</span>';
     if (n.off >= 50) pills += '<span class="pill amber">تخفیف ویژه</span>';
@@ -677,7 +678,7 @@
             '<div class="cart-item-price">' + K.price(it.total) + '</div>' +
             '<div class="qty-picker">' +
               '<button type="button" data-act="plus" aria-label="افزایش">+</button>' +
-              '<input type="number" value="' + it.qty + '" min="1" max="20" aria-label="تعداد" data-act="qty">' +
+              '<input type="number" value="' + K.esc(it.qty) + '" min="1" max="20" aria-label="تعداد" data-act="qty">' +
               '<button type="button" data-act="minus" aria-label="کاهش">−</button>' +
             '</div>' +
             '<button type="button" class="remove-btn" data-act="remove">' + K.ICON.trash + 'حذف</button>' +
@@ -712,7 +713,7 @@
       var act = btn.getAttribute('data-act');
       var cur = K.getCart().filter(function (x) { return x.key === key; })[0];
       if (!cur) return;
-      if (act === 'plus') K.setCartQty(key, Math.min(20, cur.qty + 1));
+      if (act === 'plus') K.setCartQty(key, Math.min(20, K.normQty(cur.qty) + 1));
       else if (act === 'minus') K.setCartQty(key, cur.qty - 1);
       else if (act === 'remove') { K.removeCartItem(key); K.toast('از سبد خرید حذف شد', ''); }
       renderCart();
@@ -894,7 +895,7 @@
 
     function postCard(p) {
       return '<a class="blog-card" href="' + K.href('blog', { post: p.id }) + '">' +
-        '<div class="blog-cover" style="background:linear-gradient(135deg,' + (p.grad || '#1c61e7,#4f8cff') + ')">' +
+        '<div class="blog-cover" style="background:linear-gradient(135deg,' + K.safeGrad(p.grad) + ')">' +
           '<span class="cat">' + K.esc(p.cat) + '</span>' +
           '<strong lang="fa" dir="rtl">' + K.esc(p.title) + '</strong>' +
         '</div>' +
@@ -940,13 +941,13 @@
     function renderArticle(p, posts) {
       document.title = p.title + K.t(' | مجلهٔ کوکوبوک', ' | Kokobook Journal');
       document.getElementById('blogBreadcrumb').innerHTML = '<a href="' + K.href('home') + '">صفحه اصلی</a><span>›</span><a href="' + K.href('blog') + '">مجلهٔ کوکوبوک</a><span>›</span><span class="current">' + K.esc(p.title) + '</span>';
-      var body = (p.body || []).map(function (par) { return '<p>' + par + '</p>'; }).join('');
+      var body = (p.body || []).map(function (par) { return '<p>' + K.esc(par) + '</p>'; }).join('');
       var rel = relatedMap[p.id] || { cat: 'trend', label: 'رمان‌های پیشنهادی' };
       var relBooks = K.queryCatalog({ cat: rel.cat || '', q: rel.q || '', sort: 'bestseller' }).slice(0, 4);
       blogRoot.innerHTML =
         '<div class="blog-page-layout" style="margin-top:4px">' +
           '<article class="article">' +
-            '<div class="article-cover" style="background:linear-gradient(135deg,' + (p.grad || '#1c61e7,#4f8cff') + ')"><span class="cat">' + K.esc(p.cat) + '</span><h1 lang="fa" dir="rtl">' + K.esc(p.title) + '</h1></div>' +
+            '<div class="article-cover" style="background:linear-gradient(135deg,' + K.safeGrad(p.grad) + ')"><span class="cat">' + K.esc(p.cat) + '</span><h1 lang="fa" dir="rtl">' + K.esc(p.title) + '</h1></div>' +
             '<div class="article-meta">' +
               '<span>' + K.ICON.clock + K.esc(p.date || '') + '</span>' +
               '<span>' + K.ICON.book + K.t('زمان مطالعه: ', 'Reading time: ') + K.esc(K.tr(p.readTime || '۵ دقیقه')) + '</span>' +
