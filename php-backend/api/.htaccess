@@ -1,0 +1,23 @@
+# کوکوبوک — پوشهٔ API
+# فقط endpointها (auth.php، novels.php، orders.php، admin.php، content.php) قابل فراخوانی هستند
+# و فایل مشترک _bootstrap.php مستقیماً از وب مسدود است.
+<IfModule mod_authz_core.c>
+  <FilesMatch "^_">
+    Require all denied
+  </FilesMatch>
+</IfModule>
+<IfModule !mod_authz_core.c>
+  <FilesMatch "^_">
+    Order allow,deny
+    Deny from all
+  </FilesMatch>
+</IfModule>
+
+<IfModule mod_autoindex.c>
+  Options -Indexes
+</IfModule>
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "DENY"
+</IfModule>
