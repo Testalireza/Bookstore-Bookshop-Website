@@ -751,3 +751,64 @@ html[dir="rtl"] .book-title { text-align: right; }
   .auth-btn { max-width: 104px; padding: 0 8px; gap: 5px; }
   .auth-card { padding: 24px 16px 18px; }
 }
+
+/* ============ LANGUAGE TOGGLE (فا | EN) ============ */
+.lang-toggle {
+  display: inline-flex; align-items: center; justify-content: center; gap: 2px;
+  min-height: 40px; padding: 0 8px; border-radius: 999px;
+  border: 1.5px solid var(--line); background: #fff; color: var(--muted);
+  font-size: 12.5px; font-weight: 800; line-height: 1; letter-spacing: .2px;
+  transition: border-color .15s, background .15s, box-shadow .15s;
+}
+.lang-toggle:hover { border-color: #b9cffb; background: var(--brand-soft); }
+.lang-toggle .lt-seg { padding: 4px 7px; border-radius: 999px; transition: background .15s, color .15s; }
+.lang-toggle .lt-seg.lt-en { font-family: var(--serif); }
+.lang-toggle .lt-seg.active { background: var(--brand); color: #fff; }
+.lang-toggle .lt-sep { font-style: normal; font-size: 10px; opacity: .45; }
+/* admin panel toggle (login screen + sidebar) */
+.admin-lang { display: flex; justify-content: flex-end; margin-bottom: 4px; }
+.admin-login-screen { position: relative; }
+.admin-login-screen .admin-lang { position: absolute; top: 16px; inset-inline-end: 16px; margin: 0; z-index: 2; }
+.admin-side-bottom .lang-toggle { width: 100%; min-height: 42px; background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.14); color: #c3d0e8; margin-bottom: 4px; }
+.admin-side-bottom .lang-toggle:hover { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.24); }
+.admin-side-bottom .lang-toggle .lt-seg.active { background: var(--brand); color: #fff; }
+@media (max-width: 960px) {
+  .admin-side-bottom .lang-toggle { width: auto; padding: 0 10px; }
+}
+
+/* ============ LTR (English) LAYOUT ADJUSTMENTS ============ */
+html[dir="ltr"], html[dir="ltr"] body { direction: ltr; }
+html[dir="ltr"] .toast-msg, html[dir="ltr"] .off-badge { direction: ltr; }
+/* flip start/end corners of cover badges */
+html[dir="ltr"] .off-badge { right: auto; left: 8px; }
+html[dir="ltr"] .wish-btn { left: auto; right: 8px; }
+html[dir="ltr"] .product-cover-box .off-badge { left: 10px; right: auto; }
+html[dir="ltr"] .product-cover-box .wish-btn { right: 10px; left: auto; }
+html[dir="ltr"] .icon-btn .badge { left: auto; right: 2px; }
+/* English book titles / authors align to the left in LTR */
+html[dir="ltr"] .book-title, html[dir="ltr"] .book-author, html[dir="ltr"] .product-title,
+html[dir="ltr"] .cart-item-title, html[dir="ltr"] .tbl-book .t, html[dir="ltr"] .tbl-book .a,
+html[dir="ltr"] .customer-phone { text-align: left; }
+html[dir="ltr"] .admin-tab { text-align: left; }
+html[dir="ltr"] .admin-table th { text-align: left; }
+html[dir="ltr"] .chart-row .val { text-align: right; }
+html[dir="ltr"] .confirm-details { text-align: left; }
+html[dir="ltr"] .account-order-date { margin-right: 0; margin-left: auto; }
+html[dir="ltr"] .price-now small, html[dir="ltr"] .price-big small { margin-right: 0; margin-left: 2px; }
+/* selects: chevron moves from left (RTL) to right (LTR) */
+html[dir="ltr"] .select-wrap select { padding: 0 34px 0 12px; }
+html[dir="ltr"] .select-wrap svg { left: auto; right: 11px; }
+/* hero slider: text on the left, art on the right, arrows swapped, centred dots + toast */
+html[dir="ltr"] .slide { background-position: center right; }
+html[dir="ltr"] .slide-content { margin-left: 0; margin-right: auto; }
+html[dir="ltr"] .slide::before { background: linear-gradient(270deg, rgba(8, 18, 44, 0.30) 0%, rgba(8, 18, 44, 0.62) 44%, rgba(8, 18, 44, 0.86) 100%); }
+html[dir="ltr"] .slide.theme-rose::before { background: linear-gradient(270deg, rgba(40, 6, 22, 0.25) 0%, rgba(72, 10, 38, 0.62) 45%, rgba(48, 8, 28, 0.88) 100%); }
+html[dir="ltr"] .slide.theme-indigo::before { background: linear-gradient(270deg, rgba(10, 8, 38, 0.28) 0%, rgba(22, 14, 66, 0.64) 45%, rgba(14, 10, 44, 0.9) 100%); }
+html[dir="ltr"] .slider-arrow.prev { left: 14px; right: auto; }
+html[dir="ltr"] .slider-arrow.next { right: 14px; left: auto; }
+html[dir="ltr"] .slider-dots { left: 50%; right: auto; transform: translateX(-50%); }
+html[dir="ltr"] #kb-toast { left: 50%; right: auto; transform: translateX(-50%) translateY(20px); }
+html[dir="ltr"] #kb-toast.show { transform: translateX(-50%) translateY(0); }
+/* switch knob */
+html[dir="ltr"] .switch-slider::before { right: auto; left: 3px; }
+html[dir="ltr"] .switch input:checked + .switch-slider::before { transform: translateX(18px); }
