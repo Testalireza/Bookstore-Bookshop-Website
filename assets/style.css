@@ -817,3 +817,6 @@ html[dir="ltr"] .slide-content { padding-left: 70px; padding-right: 46px; }
 @media (max-width: 720px) {
   html[dir="ltr"] .slide-content { padding: 24px 56px 30px 56px; }
 }
+/* product page: size the two inline icons that had no rule (shield note + instalment note) */
+.product-cover-note svg { width: 15px; height: 15px; flex-shrink: 0; color: var(--green); }
+.installment-note svg { width: 16px; height: 16px; flex-shrink: 0; color: var(--brand); }
