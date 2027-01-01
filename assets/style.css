@@ -812,3 +812,8 @@ html[dir="ltr"] #kb-toast.show { transform: translateX(-50%) translateY(0); }
 /* switch knob */
 html[dir="ltr"] .switch-slider::before { right: auto; left: 3px; }
 html[dir="ltr"] .switch input:checked + .switch-slider::before { transform: translateX(18px); }
+/* LTR hero slider: keep the slide text clear of the prev/next arrows */
+html[dir="ltr"] .slide-content { padding-left: 70px; padding-right: 46px; }
+@media (max-width: 720px) {
+  html[dir="ltr"] .slide-content { padding: 24px 56px 30px 56px; }
+}
