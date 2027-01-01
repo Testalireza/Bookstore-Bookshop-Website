@@ -24,13 +24,51 @@
   }
   function lsDel(key) { try { localStorage.removeItem(key); } catch (e) {} }
 
+  /* ---------- language (FA default, EN toggle stored in localStorage kb_lang) ---------- */
+  var LANG_KEY = 'kb_lang';
+  var LANG = (function () { var v = lsGet(LANG_KEY, 'fa'); return v === 'en' ? 'en' : 'fa'; })();
+  var I18N_EN = window.KB_I18N_EN || {};
+  var I18N_RULES = [];
+  (function () {
+    var raw = window.KB_I18N_RULES || [];
+    for (var i = 0; i < raw.length; i++) { try { I18N_RULES.push([new RegExp(raw[i][0], raw[i][2] || ''), raw[i][1]]); } catch (e) {} }
+  })();
+  function isEn() { return LANG === 'en'; }
+  function lang() { return LANG; }
+  function hasFa(s) { return /[\u0600-\u06FF]/.test(String(s == null ? '' : s)); }
+  /* tr(): translate one Persian string through the dictionary / regex rules (no-op in FA mode) */
+  function tr(s) {
+    if (LANG !== 'en' || s == null) return s;
+    var k = String(s).trim();
+    if (!k) return s;
+    if (Object.prototype.hasOwnProperty.call(I18N_EN, k)) return I18N_EN[k];
+    for (var i = 0; i < I18N_RULES.length; i++) if (I18N_RULES[i][0].test(k)) return k.replace(I18N_RULES[i][0], I18N_RULES[i][1]);
+    return s;
+  }
+  /* t(): inline bilingual switch for strings built in code — t('فارسی', 'English') */
+  function t(fa, en) { return LANG === 'en' ? (en === undefined ? tr(fa) : en) : fa; }
+  /* en(): write only the English text in code; in FA mode the matching Persian comes from the dictionary */
+  var I18N_FA = {};
+  (function () { for (var k in I18N_EN) if (Object.prototype.hasOwnProperty.call(I18N_EN, k)) { if (!Object.prototype.hasOwnProperty.call(I18N_FA, I18N_EN[k])) I18N_FA[I18N_EN[k]] = k; } })();
+  function en(s) {
+    if (LANG === 'en') return s;
+    var str = String(s == null ? '' : s);
+    var m = str.match(/^(\s*)([\s\S]*?)(\s*)$/);
+    var core = m[2];
+    if (Object.prototype.hasOwnProperty.call(I18N_FA, core)) return m[1] + I18N_FA[core] + m[3];
+    return str;
+  }
+  function chev() { return LANG === 'en' ? '›' : '‹'; }
+  function listSep() { return LANG === 'en' ? ', ' : '، '; }
+
   /* ---------- digits & prices ---------- */
   var FA_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
-  function faDigits(s) { return String(s).replace(/\d/g, function (d) { return FA_DIGITS[+d]; }); }
+  function faDigits(s) { var v = String(s == null ? '' : s); return LANG === 'en' ? enDigits(v) : v.replace(/\d/g, function (d) { return FA_DIGITS[+d]; }); }
   function enDigits(s) { return String(s == null ? '' : s).replace(/[۰-۹]/g, function (d) { return String(FA_DIGITS.indexOf(d)); }).replace(/[٠-٩]/g, function (d) { return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)); }); }
   function comma(n) { return Math.round(+n || 0).toLocaleString('en-US'); }
   function num(n) { return faDigits(comma(n)); }
-  function price(n) { return num(n) + ' تومان'; }
+  function price(n) { return LANG === 'en' ? comma(n) + ' Toman' : num(n) + ' تومان'; }
+  function pct(n) { return LANG === 'en' ? (Math.round(+n || 0) + '%') : faDigits(n) + '٪'; }
   function esc(s) {
     return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
@@ -53,6 +91,7 @@
 
   /* ---------- routing: standalone .html pages OR hash routes (#/shop) inside the mini-app ---------- */
   var routerMode = false;
+  var lastRoute = null;
   var PAGES = { home: 'index.html', shop: 'shop.html', product: 'product.html', cart: 'cart.html', blog: 'blog.html', auth: 'auth.html', admin: 'admin.html' };
   function href(page, params) {
     var qsStr = '';
@@ -98,6 +137,7 @@
     if (!window.KBViews[name]) name = 'home';
     var root = document.getElementById('view');
     if (!root) return;
+    lastRoute = { mode: 'router', name: name, params: params || {} };
     root.innerHTML = '';
     var wrap = document.createElement('div');
     wrap.className = 'view-wrap';
@@ -128,16 +168,193 @@
     var init = parseHashRoute();
     navigateTo(init.name, init.params);
   }
-  function startStandalone(name) {
+  function startStandalone(name, params) {
     routerMode = false;
     var root = document.getElementById('view');
     if (!root || !window.KBViews || !window.KBViews[name]) return;
+    if (!params) params = parseQueryStr((location.search || '').replace(/^\?/, ''));
+    lastRoute = { mode: 'standalone', name: name, params: params || {} };
     root.innerHTML = '';
     var wrap = document.createElement('div');
     wrap.className = 'view-wrap';
     root.appendChild(wrap);
-    window.KBViews[name](wrap, parseQueryStr((location.search || '').replace(/^\?/, '')), { standalone: true });
+    window.KBViews[name](wrap, params, { standalone: true });
     updateBadges();
+  }
+
+  /* re-render the current view in the active language (keeps scroll + typed form values) */
+  function rerender() {
+    var y = 0; try { y = window.pageYOffset || window.scrollY || 0; } catch (e) {}
+    var keep = {};
+    try {
+      var els = document.querySelectorAll('#view input[id], #view textarea[id], #view select[id]');
+      for (var i = 0; i < els.length; i++) {
+        var el = els[i];
+        if (!el.id) continue;
+        if (el.type === 'checkbox' || el.type === 'radio') keep['c:' + el.id] = el.checked;
+        else keep['v:' + el.id] = el.value;
+      }
+      var rad = document.querySelectorAll('#view input[type=radio][name]:checked');
+      for (var r = 0; r < rad.length; r++) keep['r:' + rad[r].name] = rad[r].value;
+    } catch (e) {}
+    try {
+      if (!lastRoute) { window.location.reload(); return; }
+      if (lastRoute.mode === 'router') navigateTo(lastRoute.name, lastRoute.params || {});
+      else startStandalone(lastRoute.name, lastRoute.params || {});
+      var els2 = document.querySelectorAll('#view input[id], #view textarea[id], #view select[id]');
+      for (var j = 0; j < els2.length; j++) {
+        var e2 = els2[j];
+        if (!e2.id) continue;
+        if (e2.type === 'checkbox') { if (keep['c:' + e2.id] !== undefined && e2.checked !== keep['c:' + e2.id]) { e2.checked = keep['c:' + e2.id]; try { e2.dispatchEvent(new Event('change', { bubbles: true })); } catch (er) {} } }
+        else if (e2.type === 'radio') { var rv = keep['r:' + e2.name]; if (rv && e2.value === rv) e2.checked = true; }
+        else if (keep['v:' + e2.id] !== undefined && e2.value !== keep['v:' + e2.id]) { e2.value = keep['v:' + e2.id]; try { e2.dispatchEvent(new Event('input', { bubbles: true })); } catch (er2) {} }
+      }
+      try { window.scrollTo(0, y); } catch (e) {}
+    } catch (e) { try { window.location.reload(); } catch (e2) {} }
+  }
+
+  /* ---------- automatic DOM translation (EN mode): dictionary + regex rules ---------- */
+  var EN_SKIP_TAGS = { SCRIPT: 1, STYLE: 1, NOSCRIPT: 1, TEXTAREA: 1, INPUT: 1, TITLE: 1 };
+  var EN_ATTRS = ['placeholder', 'title', 'aria-label', 'alt'];
+  function convDigits(s) {
+    return String(s).replace(/[۰-۹]/g, function (d) { return String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)); })
+      .replace(/[٠-٩]/g, function (d) { return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)); })
+      .replace(/\u066C/g, ',').replace(/\u066B/g, '.').replace(/\u066A/g, '%').replace(/\u060C/g, ',').replace(/\u061B/g, ';').replace(/\u061F/g, '?');
+  }
+  function hasFaWord(s) { return /[\u0600-\u06FF]/.test(String(s).replace(/[۰-۹٠-٩٬٫٪،؛؟«»\u066C\u066B\u066A\u060C\u061B\u061F]/g, '')); }
+  function translateText(raw) {
+    if (raw == null) return raw;
+    var lead = raw.match(/^\s*/)[0], trail = raw.match(/\s*$/)[0];
+    var core = raw.trim();
+    if (!core) return raw;
+    if (!hasFa(core)) {
+      /* symbol-only strings such as ‹ can still have a dictionary entry (e.g. ‹ → ›) */
+      if (Object.prototype.hasOwnProperty.call(I18N_EN, core)) return lead + I18N_EN[core] + trail;
+      return raw;
+    }
+    var out = tr(core);
+    if (out !== core) return lead + out + trail;
+    if (!hasFaWord(core)) { var c = convDigits(core); return c === core ? raw : lead + c + trail; }
+    return raw;
+  }
+  function translateAttr(cur) {
+    if (cur == null) return cur;
+    var core = cur.trim();
+    if (!core) return cur;
+    if (!hasFa(core)) return Object.prototype.hasOwnProperty.call(I18N_EN, core) ? I18N_EN[core] : cur;
+    var out = tr(core);
+    if (out !== core) return out;
+    if (!hasFaWord(core)) { var c = convDigits(core); return c === core ? cur : c; }
+    return cur;
+  }
+  function i18nSkip(el) {
+    while (el && el.nodeType === 1) {
+      if (el.getAttribute && (el.getAttribute('lang') === 'fa' || (el.hasAttribute && el.hasAttribute('data-no-i18n')))) return true;
+      if (EN_SKIP_TAGS[el.nodeName]) return true;
+      el = el.parentNode;
+    }
+    return false;
+  }
+  function i18nNode(node) {
+    if (!node || node.nodeType !== 3) return;
+    if (i18nSkip(node.parentNode)) return;
+    var raw = node.nodeValue;
+    var out = translateText(raw);
+    if (out !== raw) node.nodeValue = out;
+  }
+  function i18nAttr(el, name) {
+    if (!el || el.nodeType !== 1 || !el.hasAttribute(name)) return;
+    if (i18nSkip(el)) return;
+    var cur = el.getAttribute(name);
+    var out = translateAttr(cur);
+    if (out !== cur) el.setAttribute(name, out);
+  }
+  function i18nTree(rootNode) {
+    if (!rootNode || LANG !== 'en') return;
+    if (rootNode.nodeType === 3) { i18nNode(rootNode); return; }
+    if (rootNode.nodeType !== 1 && rootNode.nodeType !== 9 && rootNode.nodeType !== 11) return;
+    if (rootNode.nodeType === 1) {
+      if (i18nSkip(rootNode)) return;
+      for (var a = 0; a < EN_ATTRS.length; a++) i18nAttr(rootNode, EN_ATTRS[a]);
+    }
+    var list = [];
+    try {
+      var walker = document.createTreeWalker(rootNode, 4, null, false);
+      var n;
+      while ((n = walker.nextNode())) list.push(n);
+    } catch (e) {}
+    for (var i = 0; i < list.length; i++) i18nNode(list[i]);
+    var all = rootNode.querySelectorAll ? rootNode.querySelectorAll('[placeholder],[title],[aria-label],[alt]') : [];
+    for (var j = 0; j < all.length; j++) for (var k = 0; k < EN_ATTRS.length; k++) i18nAttr(all[j], EN_ATTRS[k]);
+  }
+  var enObserver = null;
+  function i18nStart() {
+    if (LANG !== 'en' || !document.body) return;
+    i18nTree(document.body);
+    if (enObserver || typeof MutationObserver !== 'function') return;
+    enObserver = new MutationObserver(function (muts) {
+      if (LANG !== 'en') return;
+      for (var i = 0; i < muts.length; i++) {
+        var m = muts[i];
+        if (m.type === 'childList') {
+          for (var j = 0; j < m.addedNodes.length; j++) {
+            var an = m.addedNodes[j];
+            if (an.nodeType === 3) i18nNode(an); else if (an.nodeType === 1) i18nTree(an);
+          }
+        } else if (m.type === 'characterData') i18nNode(m.target);
+        else if (m.type === 'attributes') i18nAttr(m.target, m.attributeName);
+      }
+    });
+    try { enObserver.observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: EN_ATTRS }); } catch (e) {}
+  }
+
+  /* ---------- page title + document language + switcher ---------- */
+  function titleTo(s) {
+    return String(s == null ? '' : s).split('|').map(function (p) {
+      var lead = p.match(/^\s*/)[0], trail = p.match(/\s*$/)[0], core = p.trim();
+      if (!core || !hasFa(core)) return p;
+      var out = tr(core);
+      return out !== core ? lead + out + trail : p;
+    }).join('|');
+  }
+  var rawTitle = (typeof document !== 'undefined' && document.title) ? document.title : '';
+  var titleDesc = null;
+  try {
+    var td = Object.getOwnPropertyDescriptor(Document.prototype, 'title');
+    if (td && td.set && td.get) {
+      titleDesc = td;
+      Object.defineProperty(document, 'title', {
+        configurable: true,
+        get: function () { return td.get.call(document); },
+        set: function (v) { rawTitle = String(v == null ? '' : v); td.set.call(document, LANG === 'en' ? titleTo(rawTitle) : rawTitle); }
+      });
+    }
+  } catch (e) { titleDesc = null; }
+  function applyTitle() {
+    if (titleDesc && titleDesc.set) { try { titleDesc.set.call(document, LANG === 'en' ? titleTo(rawTitle) : rawTitle); } catch (e) {} }
+  }
+  function applyDocumentLang() {
+    var html = document.documentElement;
+    if (!html) return;
+    html.setAttribute('lang', LANG === 'en' ? 'en' : 'fa');
+    html.setAttribute('dir', LANG === 'en' ? 'ltr' : 'rtl');
+  }
+  function setLang(lng) {
+    lng = lng === 'en' ? 'en' : 'fa';
+    if (lng === LANG) return;
+    LANG = lng;
+    try { localStorage.setItem(LANG_KEY, JSON.stringify(lng)); } catch (e) {}
+    applyDocumentLang();
+    applyTitle();
+    rerender();
+    var tgl = document.getElementById('langToggle');
+    if (tgl) tgl.setAttribute('data-lang', LANG);
+    try { window.dispatchEvent(new CustomEvent('kb:langchange', { detail: { lang: LANG } })); } catch (e2) {}
+  }
+  function toggleLang() { setLang(LANG === 'en' ? 'fa' : 'en'); }
+  function langToggleHtml(id) {
+    return '<button type="button" class="lang-toggle" id="' + (id || 'langToggle') + '" data-lang="' + LANG + '" title="' + t('تغییر زبان', 'Switch language') + '" aria-label="' + t('تغییر زبان', 'Switch language') + '">' +
+      '<span class="lt-seg lt-fa' + (LANG === 'fa' ? ' active' : '') + '">فا</span><i class="lt-sep">|</i><span class="lt-seg lt-en' + (LANG === 'en' ? ' active' : '') + '">EN</span></button>';
   }
 
   /* ---------- icons ---------- */
@@ -244,7 +461,35 @@
   function resetCatalog() { lsDel('kb_catalog'); invalidateCatalog(); }
 
   /* ---------- genres & covers ---------- */
-  function genreInfo(key) { return GENRE_MAP[key] || GENRE_MAP.other || { key: key, label: key, short: key, icon: '📖', color: '#475569', soft: '#f1f5f9' }; }
+  var GENRE_EN = {
+    trend: { label: 'BookTok Trending', short: 'Trending', desc: 'The hottest BookTok picks right now' },
+    fantasy: { label: 'Fantasy', short: 'Fantasy', desc: 'Magical worlds, dragons and unforgettable epics' },
+    romance: { label: 'Romance', short: 'Romance', desc: 'Bestselling love stories and emotional reads' },
+    mystery: { label: 'Mystery & Thriller', short: 'Mystery', desc: 'Murder mysteries, suspense and twist endings' },
+    scifi: { label: 'Sci-Fi', short: 'Sci-Fi', desc: 'Space voyages, distant futures and big ideas' },
+    classic: { label: 'Classics & Literary', short: 'Classics', desc: 'Timeless masterpieces of world literature' },
+    historical: { label: 'Historical', short: 'Historical', desc: 'Fictional tales from the heart of history' },
+    adventure: { label: 'Adventure', short: 'Adventure', desc: 'Journeys, battles and breathtaking quests' },
+    drama: { label: 'Drama & Contemporary', short: 'Drama', desc: 'Human, emotional and lasting stories' },
+    other: { label: 'Fiction & Novels', short: 'Fiction', desc: 'All other English novels' }
+  };
+  var LV_EN = { 'مبتدی': 'Beginner', 'متوسط': 'Intermediate', 'متوسط رو به بالا': 'Upper-Intermediate', 'پیشرفته': 'Advanced' };
+  var BIND_EN = { 'شومیز': 'Paperback', 'گالینکور': 'Hardcover' };
+  var SIZE_EN = { 'رقعی': 'Royal (14×21 cm)', 'وزیری': 'Octavo (17×24 cm)', 'رحلی': 'Folio (21×30 cm)', 'پالتویی': 'Pocket (11×17 cm)' };
+  var STATUS_EN = { 'جدید': 'New', 'در حال پردازش': 'Processing', 'ارسال شده': 'Shipped', 'تحویل شده': 'Delivered', 'لغو شده': 'Canceled' };
+  function lvLabel(v) { return LANG === 'en' ? (LV_EN[v] || v || '—') : (v || '—'); }
+  function bindLabel(v) { return LANG === 'en' ? (BIND_EN[v] || v || 'Paperback') : (v || 'شومیز'); }
+  function sizeLabel(v) { return LANG === 'en' ? (SIZE_EN[v] || v || 'Royal') : (v || 'رقعی'); }
+  function statusLabel(v) { return LANG === 'en' ? (STATUS_EN[v] || v || '') : (v || ''); }
+  function genreInfo(key) {
+    var g = GENRE_MAP[key] || GENRE_MAP.other || { key: key, label: key, short: key, icon: '📖', color: '#475569', soft: '#f1f5f9', desc: '' };
+    if (LANG === 'en') {
+      var e = GENRE_EN[g.key];
+      if (e) return { key: g.key, label: e.label, short: e.short, desc: e.desc, icon: g.icon, color: g.color, soft: g.soft };
+    }
+    return g;
+  }
+  function genreList() { return GENRES.map(function (g) { return genreInfo(g.key); }); }
   function primaryGenre(n) {
     var g = n.g || [];
     for (var i = 0; i < g.length; i++) if (g[i] !== 'other') return g[i];
@@ -474,6 +719,7 @@
     }
     var ico = type === 'err' ? '⚠️' : (type === 'ok' ? ICON.check : '');
     box.innerHTML = '<div class="toast-msg ' + (type || '') + '">' + ico + '<span>' + esc(msg) + '</span></div>';
+    if (LANG === 'en') { try { i18nTree(box); } catch (e) {} }
     box.classList.add('show');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { box.classList.remove('show'); }, 2600);
@@ -492,29 +738,30 @@
     return '' +
       '<header class="site-header">' +
         '<div class="header-top">' +
-          '<a class="brand" href="' + href('home') + '" aria-label="کوکوبوک">' +
-            '<img src="assets/logo.png" alt="لوگوی کوکوبوک">' +
-            '<span class="brand-text"><strong>کوکوبوک</strong><span>فروشگاه رمان‌های انگلیسی</span></span>' +
+          '<a class="brand" href="' + href('home') + '" aria-label="' + t('کوکوبوک', 'Kokobook') + '">' +
+            '<img src="assets/logo.png" alt="' + t('لوگوی کوکوبوک', 'Kokobook logo') + '">' +
+            '<span class="brand-text"><strong>' + t('کوکوبوک', 'Kokobook') + '</strong><span>' + t('فروشگاه رمان‌های انگلیسی', 'English Novel Store') + '</span></span>' +
           '</a>' +
           '<form class="search" role="search">' +
-            '<input type="search" name="q" placeholder="جست‌وجوی نام کتاب، نویسنده یا ژانر…" aria-label="جست‌وجو در رمان‌ها">' +
-            '<button type="submit" aria-label="جست‌وجو">' + ICON.search + '</button>' +
+            '<input type="search" name="q" placeholder="' + t('جست‌وجوی نام کتاب، نویسنده یا ژانر…', 'Search book title, author or genre…') + '" aria-label="' + t('جست‌وجو در رمان‌ها', 'Search novels') + '">' +
+            '<button type="submit" aria-label="' + t('جست‌وجو', 'Search') + '">' + ICON.search + '</button>' +
           '</form>' +
           '<div class="header-actions">' +
+            langToggleHtml('langToggle') +
             authButtonHtml() +
-            '<a class="icon-btn" href="' + href('cart', { tab: 'wishlist' }) + '" title="علاقه‌مندی‌ها" aria-label="علاقه‌مندی‌ها">' + ICON.heartO + '<span class="badge" id="wishCount">۰</span></a>' +
-            '<a class="cart-btn" href="' + href('cart') + '" title="سبد خرید" aria-label="سبد خرید">' + ICON.cart + '<span>سبد خرید</span><b class="badge" id="cartCount">۰</b></a>' +
+            '<a class="icon-btn" href="' + href('cart', { tab: 'wishlist' }) + '" title="' + t('علاقه‌مندی‌ها', 'Wishlist') + '" aria-label="' + t('علاقه‌مندی‌ها', 'Wishlist') + '">' + ICON.heartO + '<span class="badge" id="wishCount">' + faDigits(0) + '</span></a>' +
+            '<a class="cart-btn" href="' + href('cart') + '" title="' + t('سبد خرید', 'Cart') + '" aria-label="' + t('سبد خرید', 'Cart') + '">' + ICON.cart + '<span>' + t('سبد خرید', 'Cart') + '</span><b class="badge" id="cartCount">' + faDigits(0) + '</b></a>' +
           '</div>' +
         '</div>' +
-        '<nav class="main-nav" aria-label="منوی اصلی">' +
+        '<nav class="main-nav" aria-label="' + t('منوی اصلی', 'Main menu') + '">' +
           '<div class="nav-row">' +
-            '<a href="' + href('home') + '"' + navCls('home') + '>صفحه اصلی</a>' +
-            '<a href="' + href('shop') + '"' + navCls('shop') + '>فروشگاه رمان‌ها</a>' +
+            '<a href="' + href('home') + '"' + navCls('home') + '>' + t('صفحه اصلی', 'Home') + '</a>' +
+            '<a href="' + href('shop') + '"' + navCls('shop') + '>' + t('فروشگاه رمان‌ها', 'Novel Store') + '</a>' +
             '<span class="nav-sep"></span>' +
             navGenreLinks() +
             '<span class="nav-sep"></span>' +
-            '<a href="' + href('blog') + '"' + navCls('blog') + '>مجله</a>' +
-            '<a href="' + href('cart') + '"' + navCls('cart') + '>سبد خرید</a>' +
+            '<a href="' + href('blog') + '"' + navCls('blog') + '>' + t('مجله', 'Journal') + '</a>' +
+            '<a href="' + href('cart') + '"' + navCls('cart') + '>' + t('سبد خرید', 'Cart') + '</a>' +
           '</div>' +
         '</nav>' +
       '</header>';
@@ -522,47 +769,47 @@
   function footerHtml() {
     var genres = ['fantasy', 'romance', 'mystery', 'scifi', 'classic', 'historical'].map(function (k) {
       var g = genreInfo(k);
-      return '<li><a href="' + href('shop', { cat: k }) + '">رمان‌های ' + g.label + '</a></li>';
+      return '<li><a href="' + href('shop', { cat: k }) + '">' + (LANG === 'en' ? g.label + ' Novels' : 'رمان‌های ' + g.label) + '</a></li>';
     }).join('');
     return '' +
       '<footer class="footer">' +
         '<div class="container">' +
           '<div class="footer-grid">' +
             '<div class="footer-col">' +
-              '<div class="footer-brand"><img src="assets/logo.png" alt="کوکوبوک"><div><strong>کوکوبوک</strong><span>فروشگاه تخصصی رمان‌های انگلیسی</span></div></div>' +
-              '<p>بیش از ۸۰۰ رمان انگلیسی اصل با کاورهای واقعی، چاپ باکیفیت و قیمت‌های ویژه؛ از فانتزی و عاشقانه تا معمایی و کلاسیک، برای همهٔ کتاب‌دوستان فارسی‌زبان.</p>' +
+              '<div class="footer-brand"><img src="assets/logo.png" alt="' + t('کوکوبوک', 'Kokobook') + '"><div><strong>' + t('کوکوبوک', 'Kokobook') + '</strong><span>' + t('فروشگاه تخصصی رمان‌های انگلیسی', 'Specialised English Novel Store') + '</span></div></div>' +
+              '<p>' + t('بیش از ۸۰۰ رمان انگلیسی اصل با کاورهای واقعی، چاپ باکیفیت و قیمت‌های ویژه؛ از فانتزی و عاشقانه تا معمایی و کلاسیک، برای همهٔ کتاب‌دوستان فارسی‌زبان.', 'Over 800 authentic English novels with real covers, quality printing and great prices — from fantasy and romance to mystery and classics, for every book lover.') + '</p>' +
             '</div>' +
             '<div class="footer-col">' +
-              '<h4>دسترسی سریع</h4>' +
+              '<h4>' + t('دسترسی سریع', 'Quick Links') + '</h4>' +
               '<ul>' +
-                '<li><a href="' + href('home') + '">صفحه اصلی</a></li>' +
-                '<li><a href="' + href('shop') + '">فروشگاه رمان‌ها</a></li>' +
-                '<li><a href="' + href('shop', { cat: 'trend' }) + '">ترند بوک‌تاک</a></li>' +
-                '<li><a href="' + href('blog') + '">مجلهٔ کوکوبوک</a></li>' +
-                '<li><a href="' + href('cart') + '">سبد خرید و تکمیل سفارش</a></li>' +
+                '<li><a href="' + href('home') + '">' + t('صفحه اصلی', 'Home') + '</a></li>' +
+                '<li><a href="' + href('shop') + '">' + t('فروشگاه رمان‌ها', 'Novel Store') + '</a></li>' +
+                '<li><a href="' + href('shop', { cat: 'trend' }) + '">' + t('ترند بوک‌تاک', 'BookTok Trending') + '</a></li>' +
+                '<li><a href="' + href('blog') + '">' + t('مجلهٔ کوکوبوک', 'Kokobook Journal') + '</a></li>' +
+                '<li><a href="' + href('cart') + '">' + t('سبد خرید و تکمیل سفارش', 'Cart & Checkout') + '</a></li>' +
               '</ul>' +
             '</div>' +
             '<div class="footer-col">' +
-              '<h4>ژانرهای محبوب</h4>' +
+              '<h4>' + t('ژانرهای محبوب', 'Popular Genres') + '</h4>' +
               '<ul>' + genres + '</ul>' +
             '</div>' +
             '<div class="footer-col">' +
-              '<h4>خدمات کوکوبوک</h4>' +
-              '<div class="footer-contact">' + ICON.truck + ' ارسال سریع به سراسر ایران</div>' +
-              '<div class="footer-contact">' + ICON.shield + ' ضمانت اصالت و سلامت کتاب</div>' +
-              '<div class="footer-contact">' + ICON.card + ' پرداخت اقساطی با اسنپ‌پی</div>' +
-              '<div class="footer-contact">' + ICON.clock + ' پشتیبانی هر روزه، ۹ صبح تا ۹ شب</div>' +
+              '<h4>' + t('خدمات کوکوبوک', 'Kokobook Services') + '</h4>' +
+              '<div class="footer-contact">' + ICON.truck + ' ' + t('ارسال سریع به سراسر ایران', 'Fast shipping across Iran') + '</div>' +
+              '<div class="footer-contact">' + ICON.shield + ' ' + t('ضمانت اصالت و سلامت کتاب', 'Guaranteed authentic & intact books') + '</div>' +
+              '<div class="footer-contact">' + ICON.card + ' ' + t('پرداخت اقساطی با اسنپ‌پی', 'Instalments with SnappPay') + '</div>' +
+              '<div class="footer-contact">' + ICON.clock + ' ' + t('پشتیبانی هر روزه، ۹ صبح تا ۹ شب', 'Support every day, 9 AM to 9 PM') + '</div>' +
             '</div>' +
           '</div>' +
           '<div class="footer-bottom">' +
-            '<span>© ' + faDigits('1405') + ' کوکوبوک — فروشگاه رمان‌های انگلیسی. تمامی حقوق محفوظ است.</span>' +
+            '<span>© ' + (LANG === 'en' ? '2027' : faDigits('1405')) + ' ' + t('کوکوبوک — فروشگاه رمان‌های انگلیسی. تمامی حقوق محفوظ است.', 'Kokobook — English Novel Store. All rights reserved.') + '</span>' +
           '</div>' +
         '</div>' +
       '</footer>';
   }
   function authButtonHtml() {
     var s = authState();
-    var title = s.role ? (s.role === 'admin' ? 'حساب من — رفتن به پنل' : 'حساب کاربری من') : 'ورود یا ثبت‌نام';
+    var title = s.role ? (s.role === 'admin' ? t('حساب من — رفتن به پنل', 'My account — go to panel') : t('حساب کاربری من', 'My Account')) : t('ورود یا ثبت‌نام', 'Sign In / Register');
     return '<a class="auth-btn" id="headerAuthBtn" href="' + s.href + '" title="' + title + '" aria-label="' + title + '">' + ICON.user + '<span>' + esc(s.label) + '</span></a>';
   }
   function updateBadges() {
@@ -584,6 +831,8 @@
     }
     // search box: works both in hash-router mode and standalone .html pages
     if (h) {
+      var ltgl = h.querySelector('#langToggle');
+      if (ltgl) ltgl.addEventListener('click', function (ev) { ev.preventDefault(); toggleLang(); });
       var sform = h.querySelector('.search');
       if (sform) sform.addEventListener('submit', function (ev) {
         ev.preventDefault();
@@ -609,8 +858,8 @@
         var added = toggleWish(id);
         wish.classList.toggle('active', added);
         wish.innerHTML = added ? ICON.heart : ICON.heartO;
-        wish.title = added ? 'حذف از علاقه‌مندی‌ها' : 'افزودن به علاقه‌مندی‌ها';
-        toast(added ? 'به علاقه‌مندی‌ها اضافه شد' : 'از علاقه‌مندی‌ها حذف شد', added ? 'ok' : '');
+        wish.title = added ? t('حذف از علاقه‌مندی‌ها', 'Remove from wishlist') : t('افزودن به علاقه‌مندی‌ها', 'Add to Wishlist');
+        toast(added ? t('به علاقه‌مندی‌ها اضافه شد', 'Added to wishlist') : t('از علاقه‌مندی‌ها حذف شد', 'Removed from wishlist'), added ? 'ok' : '');
         return;
       }
       var add = ev.target.closest ? ev.target.closest('.add-btn') : null;
@@ -619,8 +868,8 @@
         ev.stopPropagation();
         var pid = add.getAttribute('data-id');
         var ok = addToCart(pid, { qty: 1 });
-        if (ok) toast('به سبد خرید اضافه شد', 'ok');
-        else toast('این کتاب فعلاً موجود نیست', 'err');
+        if (ok) toast(t('به سبد خرید اضافه شد', 'Added to cart'), 'ok');
+        else toast(t('این کتاب فعلاً موجود نیست', 'This book is currently out of stock'), 'err');
       }
     });
   }
@@ -629,26 +878,26 @@
   function bookCardHtml(n) {
     var g = genreInfo(primaryGenre(n));
     var wished = isWished(n.id);
-    var off = n.off > 0 ? '<span class="off-badge">' + faDigits(n.off) + '٪</span>' : '';
+    var off = n.off > 0 ? '<span class="off-badge">' + pct(n.off) + '</span>' : '';
     var out = !(n.st > 0);
     return '' +
       '<article class="book-card">' +
         '<a class="book-cover-link" href="' + href('product', { id: n.id }) + '">' +
           off +
-          '<button type="button" class="wish-btn' + (wished ? ' active' : '') + '" data-id="' + esc(n.id) + '" title="' + (wished ? 'حذف از علاقه‌مندی‌ها' : 'افزودن به علاقه‌مندی‌ها') + '" aria-label="علاقه‌مندی">' + (wished ? ICON.heart : ICON.heartO) + '</button>' +
+          '<button type="button" class="wish-btn' + (wished ? ' active' : '') + '" data-id="' + esc(n.id) + '" title="' + (wished ? t('حذف از علاقه‌مندی‌ها', 'Remove from wishlist') : t('افزودن به علاقه‌مندی‌ها', 'Add to Wishlist')) + '" aria-label="' + t('علاقه‌مندی', 'Wishlist') + '">' + (wished ? ICON.heart : ICON.heartO) + '</button>' +
           coverHtml(n) +
-          (out ? '<span class="out-stock">ناموجود</span>' : '') +
+          (out ? '<span class="out-stock">' + t('ناموجود', 'Out of Stock') + '</span>' : '') +
         '</a>' +
         '<div class="book-info">' +
           '<span class="book-genre">' + g.label + '</span>' +
           '<a class="book-title" href="' + href('product', { id: n.id }) + '">' + esc(n.t) + '</a>' +
-          '<span class="book-author">' + esc(n.a || 'نویسنده نامشخص') + '</span>' +
-          '<span class="book-rating">' + ICON.star + faRating(n.r) + ' <small>(' + faDigits(n.rv) + ' دیدگاه)</small></span>' +
+          '<span class="book-author">' + esc(n.a || t('نویسنده نامشخص', 'Unknown author')) + '</span>' +
+          '<span class="book-rating">' + ICON.star + faRating(n.r) + ' <small>(' + faDigits(n.rv) + ' ' + t('دیدگاه', 'reviews') + ')</small></span>' +
           '<div class="book-price-row">' +
-            '<span class="price-now">' + num(n.p) + '<small>تومان</small></span>' +
+            '<span class="price-now">' + num(n.p) + '<small>' + t('تومان', 'Toman') + '</small></span>' +
             (n.o > n.p ? '<span class="price-old">' + num(n.o) + '</span>' : '') +
           '</div>' +
-          '<button type="button" class="add-btn" data-id="' + esc(n.id) + '"' + (out ? ' disabled' : '') + '>' + ICON.cart + (out ? 'ناموجود' : 'افزودن به سبد') + '</button>' +
+          '<button type="button" class="add-btn" data-id="' + esc(n.id) + '"' + (out ? ' disabled' : '') + '>' + ICON.cart + (out ? t('ناموجود', 'Out of Stock') : t('افزودن به سبد', 'Add to Cart')) + '</button>' +
         '</div>' +
       '</article>';
   }
@@ -783,13 +1032,13 @@
     lsDel(USER_REMEMBER);
   }
   function authState() {
-    if (adminHasSession()) return { role: 'admin', label: 'حساب من', href: href('admin') };
+    if (adminHasSession()) return { role: 'admin', label: t('حساب من', 'My Account'), href: href('admin') };
     var u = currentUser();
     if (u) {
-      var first = String(u.name || '').trim().split(/\s+/)[0] || 'حساب من';
+      var first = String(u.name || '').trim().split(/\s+/)[0] || t('حساب من', 'My Account');
       return { role: 'user', label: first, href: href('auth'), user: u };
     }
-    return { role: null, label: 'ورود / ثبت‌نام', href: href('auth') };
+    return { role: null, label: t('ورود / ثبت‌نام', 'Sign In / Register'), href: href('auth') };
   }
   function refreshChrome() {
     var h = document.getElementById('site-header');
@@ -800,17 +1049,21 @@
         btn.setAttribute('href', s.href);
         var sp = btn.querySelector('span');
         if (sp) sp.textContent = s.label;
-        btn.setAttribute('title', s.role === 'admin' ? 'حساب من — رفتن به پنل' : (s.role === 'user' ? 'حساب کاربری من' : 'ورود یا ثبت‌نام'));
+        btn.setAttribute('title', s.role === 'admin' ? t('حساب من — رفتن به پنل', 'My account — go to panel') : (s.role === 'user' ? t('حساب کاربری من', 'My Account') : t('ورود یا ثبت‌نام', 'Sign In / Register')));
       }
+      var lt = h.querySelector('#langToggle');
+      if (lt) lt.setAttribute('data-lang', LANG);
     }
   }
 
   /* ---------- export ---------- */
   window.KB = {
     PER_PAGE: PER_PAGE, SPIRAL_PRICE: SPIRAL_PRICE, FREE_SHIP_MIN: FREE_SHIP_MIN, SHIP_COST: SHIP_COST,
-    ICON: ICON, genres: GENRES, genreInfo: genreInfo, genreLabels: genreLabels, primaryGenre: primaryGenre,
+    ICON: ICON, genres: GENRES, genreInfo: genreInfo, genreList: genreList, genreLabels: genreLabels, primaryGenre: primaryGenre,
     lsGet: lsGet, lsSet: lsSet, lsDel: lsDel,
-    faDigits: faDigits, enDigits: enDigits, num: num, price: price, esc: esc, qs: qs, faRating: faRating, starsHtml: starsHtml,
+    faDigits: faDigits, enDigits: enDigits, num: num, price: price, pct: pct, esc: esc, qs: qs, faRating: faRating, starsHtml: starsHtml,
+    lang: lang, isEn: isEn, t: t, tr: tr, en: en, chev: chev, listSep: listSep, setLang: setLang, toggleLang: toggleLang, langToggleHtml: langToggleHtml,
+    lvLabel: lvLabel, bindLabel: bindLabel, sizeLabel: sizeLabel, statusLabel: statusLabel,
     allNovels: allNovels, getNovel: getNovel, updateNovel: updateNovel, addNovel: addNovel, deleteNovel: deleteNovel,
     saveCatalog: saveCatalog, resetCatalog: resetCatalog, catalogOverride: catalogOverride, invalidateCatalog: invalidateCatalog,
     coverHtml: coverHtml, bookCardHtml: bookCardHtml, wireBookButtons: wireBookButtons,
@@ -828,4 +1081,10 @@
     currentUser: currentUser, userStartSession: userStartSession, userEndSession: userEndSession,
     authState: authState, authButtonHtml: authButtonHtml, refreshChrome: refreshChrome
   };
+
+  /* ---------- boot: apply saved language (html lang/dir + EN dictionary engine) ---------- */
+  applyDocumentLang();
+  if (LANG === 'en') applyTitle();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { applyDocumentLang(); i18nStart(); });
+  else i18nStart();
 })();
