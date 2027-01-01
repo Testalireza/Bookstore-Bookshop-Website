@@ -94,7 +94,7 @@
       }
       track.innerHTML = slides.map(function (b, i) {
         var imgUrl = K.safeUrl(b.image);
-        var img = imgUrl ? '<img class="slide-img" src="' + K.esc(imgUrl) + '" alt="" width="1493" height="640" loading="' + (i === 0 ? 'eager" fetchpriority="high' : 'lazy') + '" decoding="async">' : '';
+        var img = imgUrl ? '<img class="slide-img" src="' + K.esc(imgUrl) + '" alt="" width="1493" height="640" loading="eager"' + (i === 0 ? ' fetchpriority="high"' : '') + ' decoding="async">' : '';
         var btn = b.btn ? '<a class="slide-btn" href="' + (b.link && b.link.charAt(0) === '#' ? K.esc(b.link) : K.href('shop')) + '" data-banner-link="' + K.esc(b.link || 'shop.html') + '">' + K.esc(b.btn) + '<span>‹</span></a>' : '';
         return '<div class="slide theme-' + K.esc(b.theme || 'blue') + '" style="background-color:#0f2f6e">' + img +
           '<div class="slide-content">' +
@@ -349,6 +349,24 @@
       });
     }
 
+    /* پیش‌واکشی آرام کاورهای صفحهٔ بعد فروشگاه (فقط یک صفحهٔ بعد، ۲۰ فایل کوچک) تا کلیک روی «صفحهٔ بعد» فوری نمایش داده شود */
+    var prefetchTimer = null;
+    function cancelNextPagePrefetch() {
+      if (prefetchTimer) { clearTimeout(prefetchTimer); prefetchTimer = null; }
+    }
+    function scheduleNextPagePrefetch(list, totalPages) {
+      cancelNextPagePrefetch();
+      if (state.page >= totalPages) return;
+      var urls = list.slice(state.page * K.PER_PAGE, (state.page + 1) * K.PER_PAGE)
+        .map(function (n) { return K.coverUrl(n); })
+        .filter(function (u) { return !!u; });
+      if (!urls.length) return;
+      prefetchTimer = setTimeout(function () {
+        prefetchTimer = null;
+        urls.forEach(function (u) { var im = new Image(); im.decoding = 'async'; im.src = u; });
+      }, 800);
+    }
+
     function render() {
       topSort.value = state.sort;
       filterSort.value = state.sort;
@@ -360,6 +378,7 @@
       updateHead(total);
       syncUrl();
       if (!total) {
+        cancelNextPagePrefetch();
         grid.innerHTML = '<div class="empty-state"><div class="emoji">🔍</div><h3>رمانی پیدا نشد</h3><p>عبارت جست‌وجو یا فیلتر ژانر را تغییر دهید؛ شاید کتاب موردنظر شما با نام دیگری در کاتالوگ باشد.</p><a class="btn btn-primary" href="' + K.href('shop') + '" data-reset-shop>مشاهدهٔ همهٔ رمان‌ها</a></div>';
         pagination.innerHTML = '';
         pageStatus.innerHTML = '';
@@ -370,6 +389,7 @@
       var slice = list.slice((state.page - 1) * K.PER_PAGE, state.page * K.PER_PAGE);
       grid.innerHTML = slice.map(function (n, i) { return K.bookCardHtml(n, i < 5); }).join('');
       renderPagination(total, totalPages);
+      scheduleNextPagePrefetch(list, totalPages);
       var g = state.cat && state.cat !== 'all' ? K.genreInfo(state.cat) : null;
       document.getElementById('shopCount').innerHTML = '<b>' + faPage(total) + '</b> ' + K.t('رمان', 'novels') + (g ? K.t(' در ژانر «', ' in ') + g.label + K.t('»', '') : '') + (state.q ? K.t(' برای «', ' for “') + K.esc(state.q) + K.t('»', '”') : '') + K.t(' • صفحهٔ ', ' • Page ') + faPage(state.page) + K.t(' از ', ' of ') + faPage(totalPages);
     }

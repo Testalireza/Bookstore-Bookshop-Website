@@ -12,7 +12,7 @@
   GENRES.forEach(function (g) { GENRE_MAP[g.key] = g; });
 
   var PER_PAGE = 20;
-  var COVER_COUNT = 800; // per-book cover thumbnails: assets/covers/000.webp … 799.webp (240×360, lazy-loaded)
+  var COVER_COUNT = 800; // per-book cover thumbnails: assets/covers/000.webp … 799.webp (240×360, eager-loaded)
 
   /* ---------- storage ---------- */
   function lsGet(key, fb) {
@@ -541,12 +541,17 @@
     return g.map(function (k) { return genreInfo(k).label; });
   }
   function coverName(idx) { return ('00' + idx).slice(-3); }
-  /* یک تصویر WebP سبک برای هر کتاب؛ eager فقط برای کاورهای بالای صفحه/صفحهٔ محصول */
-  function coverHtml(n, cls, opts) {
+  /* آدرس کاور WebP هر کتاب (یا رشتهٔ خالی اگر کتاب کاور اختصاصی ندارد) — برای <img> و پیش‌واکشی صفحهٔ بعد */
+  function coverUrl(n) {
     var idx = typeof n.i === 'number' && isFinite(n.i) ? Math.floor(n.i) : -1;
-    if (idx >= 0 && idx < COVER_COUNT) {
-      var eager = opts === true || !!(opts && opts.eager);
-      return '<div class="cover ' + (cls || '') + '"><img class="cover-img" src="assets/covers/' + coverName(idx) + '.webp" alt="' + esc(n.t) + '" width="240" height="360" loading="' + (eager ? 'eager" fetchpriority="high' : 'lazy') + '" decoding="async"></div>';
+    return (idx >= 0 && idx < COVER_COUNT) ? 'assets/covers/' + coverName(idx) + '.webp' : '';
+  }
+  /* یک تصویر WebP سبک برای هر کتاب؛ همهٔ کاورها eager تا فوراً دانلود شوند؛ fetchpriority=high فقط برای کاورهای بالای صفحه/صفحهٔ محصول */
+  function coverHtml(n, cls, opts) {
+    var url = coverUrl(n);
+    if (url) {
+      var hi = opts === true || !!(opts && (opts.high || opts.eager));
+      return '<div class="cover ' + (cls || '') + '"><img class="cover-img" src="' + url + '" alt="' + esc(n.t) + '" width="240" height="360" loading="eager"' + (hi ? ' fetchpriority="high"' : '') + ' decoding="async"></div>';
     }
     var gen = genreInfo(primaryGenre(n));
     return '<div class="cover cover-typo ' + (cls || '') + '" role="img" aria-label="' + esc(n.t) + '" style="background:linear-gradient(145deg,' + safeColor(gen.color) + ',#101a36)"><span>' + esc(n.t) + '</span><small>' + esc(n.a || '') + '</small></div>';
@@ -1108,7 +1113,7 @@
     lvLabel: lvLabel, bindLabel: bindLabel, sizeLabel: sizeLabel, statusLabel: statusLabel,
     allNovels: allNovels, getNovel: getNovel, updateNovel: updateNovel, addNovel: addNovel, deleteNovel: deleteNovel,
     saveCatalog: saveCatalog, resetCatalog: resetCatalog, catalogOverride: catalogOverride, invalidateCatalog: invalidateCatalog,
-    coverHtml: coverHtml, bookCardHtml: bookCardHtml, wireBookButtons: wireBookButtons,
+    coverHtml: coverHtml, coverUrl: coverUrl, bookCardHtml: bookCardHtml, wireBookButtons: wireBookButtons,
     trendList: trendList, trendScore: trendScore, queryCatalog: queryCatalog, genreCount: genreCount, sortNovels: sortNovels, matchesQuery: matchesQuery,
     getCart: getCart, addToCart: addToCart, cartDetails: cartDetails, setCartQty: setCartQty, removeCartItem: removeCartItem, clearCart: clearCart, cartCount: cartCount, unitPrice: unitPrice, cartKey: cartKey, saveCart: saveCart,
     getWish: getWish, isWished: isWished, toggleWish: toggleWish,
