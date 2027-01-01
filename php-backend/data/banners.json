@@ -1,0 +1,38 @@
+[
+  {
+    "code": "b1",
+    "kicker": "بیش از ۸۰۰ رمان انگلیسی اصل",
+    "title": "دنیای رمان‌های انگلیسی، یک کلیک دورتر",
+    "subtitle": "از فانتزی و عاشقانه تا معمایی و علمی‌تخیلی؛ چاپ باکیفیت، تخفیف‌های ویژه و ارسال سریع به سراسر ایران",
+    "btn": "ورود به فروشگاه رمان‌ها",
+    "link": "shop.html",
+    "image": "assets/hero-novels.webp",
+    "theme": "blue",
+    "active": true,
+    "sort_order": 1
+  },
+  {
+    "code": "b2",
+    "kicker": "تا ۶۰٪ تخفیف ویژه",
+    "title": "رمان‌های عاشقانه و ترند بوک‌تاک",
+    "subtitle": "مجموعه‌های محبوب بوک‌تاک مثل Twisted، Shatter Me و The Seven Husbands of Evelyn Hugo را از دست ندهید",
+    "btn": "دیدن رمان‌های عاشقانه",
+    "link": "shop.html?cat=romance",
+    "image": "assets/hero-romance.webp",
+    "theme": "rose",
+    "active": true,
+    "sort_order": 2
+  },
+  {
+    "code": "b3",
+    "kicker": "دنیای جادو و ماجراجویی",
+    "title": "فانتزی‌های حماسی و معمایی‌های نفس‌گیر",
+    "subtitle": "از A Court of Thorns and Roses تا The Witch و Never Lie؛ انتخاب‌های پرفروش کوکوبوک برای شب‌های کتاب‌خوانی",
+    "btn": "کاوش در ژانرها",
+    "link": "shop.html?cat=fantasy",
+    "image": "assets/hero-fantasy.webp",
+    "theme": "indigo",
+    "active": true,
+    "sort_order": 3
+  }
+]
