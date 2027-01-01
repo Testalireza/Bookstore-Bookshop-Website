@@ -72,19 +72,54 @@
   function esc(s) {
     return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
+  /* فقط رنگ hex ساده (برای style امن) */
+  function safeColor(c, fb) {
+    c = String(c == null ? '' : c).trim();
+    return /^#[0-9a-fA-F]{3,8}$/.test(c) ? c : (fb || '#475569');
+  }
+  /* گرادیان دو رنگ hex؛ هر چیز دیگری به پیش‌فرض برمی‌گردد */
+  function safeGrad(g) {
+    var parts = String(g == null ? '' : g).split(',');
+    if (parts.length === 2) {
+      var a = parts[0].trim(), b = parts[1].trim();
+      if (/^#[0-9a-fA-F]{3,8}$/.test(a) && /^#[0-9a-fA-F]{3,8}$/.test(b)) return a + ',' + b;
+    }
+    return '#1c61e7,#4f8cff';
+  }
+  /* آدرس تصویر امن: https/http، data:image معتبر یا مسیر نسبی بدون کاراکتر خطرناک */
+  function safeUrl(u) {
+    u = String(u == null ? '' : u).trim();
+    if (!u || u.length > 500) return '';
+    if (/[\s"'()<>\\`]/.test(u)) return '';
+    if (/^data:image\/(png|jpe?g|gif|webp|avif);base64,[A-Za-z0-9+/=]+$/i.test(u)) return u;
+    if (/^https?:\/\/[^\s]+$/i.test(u)) return u;
+    if (/^[A-Za-z0-9._\/-]+$/.test(u)) return u;
+    return '';
+  }
+  /* اعداد تعداد کالا در سبد: عدد صحیح بین ۱ تا ۲۰ */
+  function normQty(q) {
+    q = parseInt(q, 10);
+    if (!(q >= 1)) q = 1;
+    return Math.min(20, q);
+  }
   function qs(name, url) {
     var u = url || window.location.search;
     try { return new URLSearchParams(u).get(name); } catch (e) { return null; }
   }
+  function isUnsafeKey(k) { return k === '__proto__' || k === 'constructor' || k === 'prototype'; }
   function parseQueryStr(s) {
-    var o = {};
+    var o = Object.create(null);
     if (!s) return o;
     s.split('&').forEach(function (kv) {
       if (!kv) return;
       var i = kv.indexOf('=');
       var k = i === -1 ? kv : kv.slice(0, i);
       var v = i === -1 ? '' : kv.slice(i + 1);
-      try { o[decodeURIComponent(k.replace(/\+/g, ' '))] = decodeURIComponent(v.replace(/\+/g, ' ')); } catch (e) { o[k] = v; }
+      try {
+        var dk = decodeURIComponent(k.replace(/\+/g, ' '));
+        if (isUnsafeKey(dk)) return;
+        o[dk] = decodeURIComponent(v.replace(/\+/g, ' '));
+      } catch (e) { if (!isUnsafeKey(k)) o[k] = v; }
     });
     return o;
   }
@@ -397,11 +432,15 @@
   /* ---------- catalog ---------- */
   function catalogOverride() {
     var ov = lsGet('kb_catalog', null);
-    if (!ov || typeof ov !== 'object') ov = {};
+    if (!ov || typeof ov !== 'object' || Array.isArray(ov)) ov = {};
     if (!Array.isArray(ov.deleted)) ov.deleted = [];
-    if (!ov.edits || typeof ov.edits !== 'object') ov.edits = {};
+    if (!ov.edits || typeof ov.edits !== 'object' || Array.isArray(ov.edits)) ov.edits = {};
     if (!Array.isArray(ov.added)) ov.added = [];
+    ov.added = ov.added.filter(function (n) { return n && typeof n === 'object' && !Array.isArray(n); });
     return ov;
+  }
+  function editOf(edits, id) {
+    return Object.prototype.hasOwnProperty.call(edits, id) && edits[id] && typeof edits[id] === 'object' ? edits[id] : null;
   }
   var _cache = null;
   function invalidateCatalog() { _cache = null; }
@@ -414,7 +453,7 @@
     ov.added.forEach(function (n) {
       var id = String(n.id);
       if (del[id]) return;
-      var e = ov.edits[id];
+      var e = editOf(ov.edits, id);
       var m = Object.assign({}, n, e || {});
       m._added = true;
       out.push(m);
@@ -422,7 +461,7 @@
     BASE_NOVELS.forEach(function (n) {
       var id = String(n.id);
       if (del[id]) return;
-      var e = ov.edits[id];
+      var e = editOf(ov.edits, id);
       out.push(e ? Object.assign({}, n, e) : n);
     });
     _cache = out;
@@ -443,7 +482,7 @@
   function updateNovel(id, patch) {
     id = String(id);
     saveCatalog(function (ov) {
-      ov.edits[id] = Object.assign({}, ov.edits[id] || {}, patch);
+      ov.edits[id] = Object.assign({}, editOf(ov.edits, id) || {}, patch);
     });
   }
   function addNovel(novel) {
@@ -457,7 +496,7 @@
         if (String(ov.added[i].id) === id) { ov.added.splice(i, 1); wasAdded = true; break; }
       }
       if (!wasAdded && ov.deleted.indexOf(id) === -1) ov.deleted.push(id);
-      delete ov.edits[id];
+      if (Object.prototype.hasOwnProperty.call(ov.edits, id)) delete ov.edits[id];
     });
   }
   function resetCatalog() { lsDel('kb_catalog'); invalidateCatalog(); }
@@ -512,7 +551,7 @@
       return '<div class="cover ' + (cls || '') + '" role="img" aria-label="' + esc(n.t) + '" style="background-image:url(assets/covers-' + sheet + '.webp);background-position:' + px + '% ' + py + '%"></div>';
     }
     var gen = genreInfo(primaryGenre(n));
-    return '<div class="cover cover-typo ' + (cls || '') + '" role="img" aria-label="' + esc(n.t) + '" style="background:linear-gradient(145deg,' + gen.color + ',#101a36)"><span>' + esc(n.t) + '</span><small>' + esc(n.a || '') + '</small></div>';
+    return '<div class="cover cover-typo ' + (cls || '') + '" role="img" aria-label="' + esc(n.t) + '" style="background:linear-gradient(145deg,' + safeColor(gen.color) + ',#101a36)"><span>' + esc(n.t) + '</span><small>' + esc(n.a || '') + '</small></div>';
   }
   function starsHtml(rating) {
     var r = Math.round((+rating || 0) * 2) / 2;
@@ -580,7 +619,7 @@
   var SPIRAL_PRICE = 150000;
   var FREE_SHIP_MIN = 1500000;
   var SHIP_COST = 49000;
-  function getCart() { var c = lsGet('kb_cart', []); return Array.isArray(c) ? c : []; }
+  function getCart() { var c = lsGet('kb_cart', []); return Array.isArray(c) ? c.filter(function (x) { return x && typeof x === 'object' && x.key != null; }) : []; }
   function saveCart(c) { lsSet('kb_cart', c); updateBadges(); }
   function cartKey(id, size, spiral) { return String(id) + '|' + (size || '') + '|' + (spiral ? '1' : '0'); }
   function addToCart(id, opts) {
@@ -595,7 +634,7 @@
     var cart = getCart();
     var found = false;
     for (var i = 0; i < cart.length; i++) {
-      if (cart[i].key === key) { cart[i].qty += qty; found = true; break; }
+      if (cart[i].key === key) { cart[i].qty = Math.min(20, normQty(cart[i].qty) + qty); found = true; break; }
     }
     if (!found) cart.push({ key: key, id: String(id), qty: qty, size: size, spiral: spiral });
     saveCart(cart);
@@ -608,19 +647,21 @@
       var n = getNovel(it.id);
       if (!n) return;
       var unit = unitPrice(n, it);
-      out.push({ key: it.key, novel: n, qty: it.qty, size: it.size, spiral: !!it.spiral, unit: unit, total: unit * it.qty });
+      var q = normQty(it.qty);
+      out.push({ key: it.key, novel: n, qty: q, size: it.size, spiral: !!it.spiral, unit: unit, total: unit * q });
     });
     return out;
   }
   function setCartQty(key, qty) {
     var cart = getCart();
     if (qty <= 0) { cart = cart.filter(function (x) { return x.key !== key; }); saveCart(cart); return; }
+    qty = normQty(qty);
     for (var i = 0; i < cart.length; i++) if (cart[i].key === key) { cart[i].qty = qty; break; }
     saveCart(cart);
   }
   function removeCartItem(key) { saveCart(getCart().filter(function (x) { return x.key !== key; })); }
   function clearCart() { saveCart([]); }
-  function cartCount() { return getCart().reduce(function (s, x) { return s + (parseInt(x.qty, 10) || 0); }, 0); }
+  function cartCount() { return getCart().reduce(function (s, x) { var q = parseInt(x && x.qty, 10); return s + (q > 0 ? Math.min(20, q) : 0); }, 0); }
 
   function getWish() { var w = lsGet('kb_wish', []); return Array.isArray(w) ? w : []; }
   function isWished(id) { return getWish().indexOf(String(id)) !== -1; }
@@ -891,7 +932,7 @@
           (out ? '<span class="out-stock">' + t('ناموجود', 'Out of Stock') + '</span>' : '') +
         '</a>' +
         '<div class="book-info">' +
-          '<span class="book-genre">' + g.label + '</span>' +
+          '<span class="book-genre">' + esc(g.label) + '</span>' +
           '<a class="book-title" href="' + href('product', { id: n.id }) + '">' + esc(n.t) + '</a>' +
           '<span class="book-author">' + esc(n.a || t('نویسنده نامشخص', 'Unknown author')) + '</span>' +
           '<span class="book-rating">' + ICON.star + faRating(n.r) + ' <small>(' + faDigits(n.rv) + ' ' + t('دیدگاه', 'reviews') + ')</small></span>' +
@@ -963,7 +1004,7 @@
   }
   function getAdminAuth() {
     var a = lsGet('kb_admin_auth', null);
-    if (a && a.u && a.p) return a;
+    if (a && typeof a.u === 'string' && typeof a.p === 'string' && a.u && a.p) return a;
     return { u: DEFAULT_ADMIN_HASH.u, p: DEFAULT_ADMIN_HASH.p };
   }
 
@@ -1064,6 +1105,7 @@
     ICON: ICON, genres: GENRES, genreInfo: genreInfo, genreList: genreList, genreLabels: genreLabels, primaryGenre: primaryGenre,
     lsGet: lsGet, lsSet: lsSet, lsDel: lsDel,
     faDigits: faDigits, enDigits: enDigits, num: num, price: price, pct: pct, esc: esc, qs: qs, faRating: faRating, starsHtml: starsHtml,
+    safeColor: safeColor, safeGrad: safeGrad, safeUrl: safeUrl, normQty: normQty,
     lang: lang, isEn: isEn, t: t, tr: tr, en: en, chev: chev, listSep: listSep, setLang: setLang, toggleLang: toggleLang, langToggleHtml: langToggleHtml,
     lvLabel: lvLabel, bindLabel: bindLabel, sizeLabel: sizeLabel, statusLabel: statusLabel,
     allNovels: allNovels, getNovel: getNovel, updateNovel: updateNovel, addNovel: addNovel, deleteNovel: deleteNovel,
