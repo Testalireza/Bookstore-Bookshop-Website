@@ -34,6 +34,7 @@ plain static files on GitHub Pages.
 | 🖼️ | **Fast, crisp covers** — every one of the 800 books has its own lightweight **240 × 360 px WebP** thumbnail (`assets/covers/000.webp … 799.webp`, quality 74, **~12 KB average**, 9.6 MB for all 800 covers) rendered from the 1024 px source art. Covers are lazy-loaded (`loading="lazy" decoding="async"`, explicit `width`/`height` = no layout shift); only the first above-the-fold row and the product main cover load eagerly with `fetchpriority="high"`. No multi-megabyte sprite sheets are downloaded any more. |
 | 🌐 | **Bilingual FA / EN switcher** (`فا | EN` pill in the header of every page, plus inside the admin panel). One click flips `<html lang dir>`, the whole UI, digits & currency (`۱٬۲۵۰٬۰۰۰ تومان` ⇄ `1,250,000 Toman`), the slider direction and the LTR/RTL layout. The choice is remembered in `localStorage` (`kb_lang`). |
 | 🔎 | **Shop** with genre filters & chips, search, 6 sort modes, 40 pages of 20 books, smart pagination (`First / Prev / … / Last`, jump-to-page) and shareable URLs (`shop.html?cat=fantasy&page=2`). |
+| 🏷️ | **Live Zabanmehr sorting** — every sort mode follows the *exact* live order of [zabanmehrpub.com](https://zabanmehrpub.com/product-category/english-novels/) for the English-novels category (`assets/zm-ranks.js`: `popularity` → پرفروش‌ترین, `rating` → محبوب‌ترین, `price` asc → ارزان‌ترین, `price` desc → گران‌ترین, `date` → جدیدترین). Out-of-stock (ناموجود) books are excluded from all listings, and ratings/review counts are the real Zabanmehr values (unrated books show «بدون امتیاز»). |
 | 📖 | **Product page** — sticky cover, discount badge, price box, size & spiral-binding options, quantity picker, live line total, stock status, full spec table and related novels. |
 | 🛒 | **Cart, wishlist & checkout** — quantity stepper, free-shipping progress bar (free over 1,500,000 Toman), discount savings, three payment methods (SnappPay instalments / online gateway / card-to-card), form validation, order confirmation with tracking code (`KB-14001` …). |
 | 🔐 | **Unified Login / Register** — one page, tabbed, shared between customers and the admin. |
@@ -62,7 +63,8 @@ assets/
 ├── views.js          storefront views (home, shop, product, cart, blog, auth)
 ├── views-admin.js    admin panel views (dashboard, CMS, CRM, slider, blog, backup, settings)
 ├── i18n-en.js        English UI dictionary (≈550 strings) + regex rules for composed strings
-├── novels-data.js    the 800-novel catalog, genres, banners and journal posts
+├── novels-data.js    the 800-novel catalog, genres, banners and journal posts (live ratings/stock)
+├── zm-ranks.js       live zabanmehrpub.com rank arrays for all 5 sort modes (in-stock only, ~16 KB)
 ├── covers/           per-book lazy-loaded cover thumbnails, 000.webp … 799.webp (240 × 360 WebP q74, ~12 KB avg)
 ├── hero-*.webp       slider artwork (1493 × 640 WebP q92, ~72 KB each, served as eager/lazy <img>)
 ├── logo.webp         128 × 128 transparent logo (~7.5 KB) used in the UI; logo.png is a 64 × 64 favicon (~5.4 KB)

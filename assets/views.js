@@ -158,11 +158,12 @@
       if (!list.length) { el.closest('.section').classList.add('hidden'); return; }
       el.innerHTML = list.map(function (n, i) { return K.bookCardHtml(n, i < (eagerCount || 0)); }).join('');
     }
-    fillRow('rowBestsellers', K.sortNovels(all, 'bestseller').slice(0, 10), 4);
-    fillRow('rowSuggested', K.sortNovels(all.filter(function (n) { return n.st > 0 && n.off >= 50; }), 'rating').slice(0, 10));
-    fillRow('rowNewest', all.slice(0, 10));
-    var packs = all.filter(function (n) { return /(^|\s)(پک|مجموعه)/.test(n.t); });
-    if (packs.length < 4) packs = all.filter(function (n) { return /(پک|مجموعه|پکیج)/.test(n.t); });
+    var inStock = all.filter(function (n) { return n.st > 0; });
+    fillRow('rowBestsellers', K.sortNovels(inStock, 'bestseller').slice(0, 10), 4);
+    fillRow('rowSuggested', K.sortNovels(inStock.filter(function (n) { return n.off >= 50; }), 'rating').slice(0, 10));
+    fillRow('rowNewest', K.sortNovels(inStock, 'newest').slice(0, 10));
+    var packs = inStock.filter(function (n) { return /(^|\s)(پک|مجموعه)/.test(n.t); });
+    if (packs.length < 4) packs = inStock.filter(function (n) { return /(پک|مجموعه|پکیج)/.test(n.t); });
     fillRow('rowPacks', packs.slice(0, 10));
     K.wireBookButtons(root);
 
@@ -229,9 +230,9 @@
 
     var SORTS = [
       { v: 'bestseller', l: 'پرفروش‌ترین' },
+      { v: 'rating', l: 'محبوب‌ترین' },
       { v: 'newest', l: 'جدیدترین' },
       { v: 'discount', l: 'بیشترین تخفیف' },
-      { v: 'rating', l: 'بالاترین امتیاز' },
       { v: 'cheap', l: 'ارزان‌ترین' },
       { v: 'expensive', l: 'گران‌ترین' }
     ];
@@ -501,9 +502,9 @@
           '<h1 class="product-title">' + K.esc(n.t) + '</h1>' +
           '<div class="product-author">نوشتهٔ <b>' + K.esc(n.a || 'نویسنده نامشخص') + '</b></div>' +
           '<div class="product-meta-row">' +
-            K.starsHtml(n.r) +
-            '<span class="rating-num">' + K.faRating(n.r) + '</span>' +
-            '<span>(' + K.faDigits(n.rv) + ' دیدگاه)</span>' +
+            (n.r > 0
+              ? K.starsHtml(n.r) + '<span class="rating-num">' + K.faRating(n.r) + '</span>' + '<span>(' + K.faDigits(n.rv) + ' دیدگاه)</span>'
+              : '<span class="rating-none">' + K.t('بدون امتیاز', 'No rating') + '</span>') +
             '<span>•</span>' +
             '<span>کد کالا: <span class="en">' + K.esc(n.sku || ('ZM-' + n.id)) + '</span></span>' +
           '</div>' +
@@ -582,6 +583,7 @@
 
     var related = K.allNovels().filter(function (x) {
       if (String(x.id) === String(n.id)) return false;
+      if (!(x.st > 0)) return false;
       return (x.g || []).some(function (k) { return genreKeys.indexOf(k) !== -1; });
     });
     related = K.sortNovels(related, 'rating').slice(0, 4);

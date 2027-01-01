@@ -582,6 +582,29 @@
     for (var i = 0; i < tokens.length; i++) if (blob.indexOf(tokens[i]) === -1) return false;
     return true;
   }
+  /* ---------- رتبه‌بندی زندهٔ زبان‌مهر (assets/zm-ranks.js) ----------
+     window.KB_ZM_RANKS برای هر سورت، اندیس کتاب‌ها (i) را دقیقاً به همان ترتیبی دارد که
+     صفحهٔ zabanmehrpub.com مرتب می‌کند (فقط کتاب‌های موجود). ---------- */
+  var ZM_RANK_KEY = { bestseller: 'pop', rating: 'rating', cheap: 'price_asc', expensive: 'price_desc', newest: 'newest' };
+  var _zmPosMaps = null;
+  function zmRankMaps() {
+    if (_zmPosMaps) return _zmPosMaps;
+    _zmPosMaps = {};
+    var src = window.KB_ZM_RANKS || {};
+    for (var k in src) {
+      if (!Object.prototype.hasOwnProperty.call(src, k)) continue;
+      var arr = src[k] || [], mp = {};
+      for (var j = 0; j < arr.length; j++) mp[arr[j]] = j;
+      _zmPosMaps[k] = mp;
+    }
+    return _zmPosMaps;
+  }
+  function zmPos(n, key) {
+    var mp = zmRankMaps()[key];
+    if (!mp || typeof n.i !== 'number') return -1;
+    var p = mp[n.i];
+    return typeof p === 'number' ? p : -1;
+  }
   function trendScore(n) { return (n.r || 0) * 12 + Math.min(n.rv || 0, 40) * 0.9 + (n.off || 0) * 0.6; }
   function trendList() {
     var arr = allNovels().filter(function (n) { return n.st > 0; });
@@ -590,6 +613,18 @@
   }
   function sortNovels(arr, sort) {
     var a = arr.slice();
+    var zk = ZM_RANK_KEY[sort];
+    if (zk && zmRankMaps()[zk]) {
+      /* ترتیب دقیقاً مطابق زبان‌مهر؛ کتاب‌های بدون رتبه (مثل کتاب‌های دستی پنل) ته لیست */
+      a.sort(function (x, y) {
+        var px = zmPos(x, zk), py = zmPos(y, zk);
+        if (px === py) return 0;
+        if (px === -1) return 1;
+        if (py === -1) return -1;
+        return px - py;
+      });
+      return a;
+    }
     switch (sort) {
       case 'cheap': a.sort(function (x, y) { return x.p - y.p; }); break;
       case 'expensive': a.sort(function (x, y) { return y.p - x.p; }); break;
@@ -606,16 +641,15 @@
     var sort = params.sort || 'bestseller';
     var list;
     if (cat === 'trend') list = trendList();
-    else if (cat && cat !== 'all') list = allNovels().filter(function (n) { return (n.g || []).indexOf(cat) !== -1; });
-    else list = allNovels().slice();
+    else if (cat && cat !== 'all') list = allNovels().filter(function (n) { return n.st > 0 && (n.g || []).indexOf(cat) !== -1; });
+    else list = allNovels().filter(function (n) { return n.st > 0; });
     if (q) list = list.filter(function (n) { return matchesQuery(n, q); });
-    if (cat === 'trend' && (!sort || sort === 'bestseller')) return list; // already ordered by trend score
     return sortNovels(list, sort);
   }
   function genreCount(key) {
     if (key === 'trend') return trendList().length;
-    if (key === 'all' || !key) return allNovels().length;
-    return allNovels().filter(function (n) { return (n.g || []).indexOf(key) !== -1; }).length;
+    if (key === 'all' || !key) return allNovels().filter(function (n) { return n.st > 0; }).length;
+    return allNovels().filter(function (n) { return n.st > 0 && (n.g || []).indexOf(key) !== -1; }).length;
   }
 
   /* ---------- cart & wishlist ---------- */
@@ -938,7 +972,9 @@
           '<span class="book-genre">' + esc(g.label) + '</span>' +
           '<a class="book-title" href="' + href('product', { id: n.id }) + '">' + esc(n.t) + '</a>' +
           '<span class="book-author">' + esc(n.a || t('نویسنده نامشخص', 'Unknown author')) + '</span>' +
-          '<span class="book-rating">' + ICON.star + faRating(n.r) + ' <small>(' + faDigits(n.rv) + ' ' + t('دیدگاه', 'reviews') + ')</small></span>' +
+          (n.r > 0
+            ? '<span class="book-rating">' + ICON.star + faRating(n.r) + ' <small>(' + faDigits(n.rv) + ' ' + t('دیدگاه', 'reviews') + ')</small></span>'
+            : '<span class="book-rating no-rating">' + t('بدون امتیاز', 'No rating') + '</span>') +
           '<div class="book-price-row">' +
             '<span class="price-now">' + num(n.p) + '<small>' + t('تومان', 'Toman') + '</small></span>' +
             (n.o > n.p ? '<span class="price-old">' + num(n.o) + '</span>' : '') +
@@ -1114,7 +1150,7 @@
     allNovels: allNovels, getNovel: getNovel, updateNovel: updateNovel, addNovel: addNovel, deleteNovel: deleteNovel,
     saveCatalog: saveCatalog, resetCatalog: resetCatalog, catalogOverride: catalogOverride, invalidateCatalog: invalidateCatalog,
     coverHtml: coverHtml, coverUrl: coverUrl, bookCardHtml: bookCardHtml, wireBookButtons: wireBookButtons,
-    trendList: trendList, trendScore: trendScore, queryCatalog: queryCatalog, genreCount: genreCount, sortNovels: sortNovels, matchesQuery: matchesQuery,
+    trendList: trendList, trendScore: trendScore, queryCatalog: queryCatalog, genreCount: genreCount, sortNovels: sortNovels, matchesQuery: matchesQuery, zmPos: zmPos, zmRankMaps: zmRankMaps,
     getCart: getCart, addToCart: addToCart, cartDetails: cartDetails, setCartQty: setCartQty, removeCartItem: removeCartItem, clearCart: clearCart, cartCount: cartCount, unitPrice: unitPrice, cartKey: cartKey, saveCart: saveCart,
     getWish: getWish, isWished: isWished, toggleWish: toggleWish,
     banners: banners, saveBanners: saveBanners, resetBanners: resetBanners, blogPosts: blogPosts, saveBlog: saveBlog, resetBlog: resetBlog,
