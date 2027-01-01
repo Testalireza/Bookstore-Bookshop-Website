@@ -264,7 +264,8 @@
   }
   function i18nAttr(el, name) {
     if (!el || el.nodeType !== 1 || !el.hasAttribute(name)) return;
-    if (i18nSkip(el)) return;
+    /* check ancestors only, so attributes of <input>/<textarea> (their placeholder etc.) still translate */
+    if (i18nSkip(el.parentNode)) return;
     var cur = el.getAttribute(name);
     var out = translateAttr(cur);
     if (out !== cur) el.setAttribute(name, out);
