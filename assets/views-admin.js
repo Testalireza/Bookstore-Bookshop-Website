@@ -359,7 +359,7 @@
       document.getElementById('cmsGenre').addEventListener('change', function (e) { cms.cat = e.target.value; cms.page = 1; renderCmsTable(); });
       document.getElementById('addNovelBtn').addEventListener('click', function () { openProductModal(null); });
       document.getElementById('cmsReset').addEventListener('click', function () {
-        confirmModal('بازگردانی کاتالوگ اصلی', 'همهٔ تغییرات، ویرایش‌ها، حذف‌ها و رمان‌های اضافه‌شده به کاتالوگ اصلی (۸۰۰ رمان) برمی‌گردند. مطمئن هستید؟', 'بله، بازگردان', function () {
+        confirmModal('بازگردانی کاتالوگ اصلی', 'همهٔ تغییرات، ویرایش‌ها، حذف‌ها و رمان‌های اضافه‌شده به کاتالوگ اصلی (۱۴۹۸ رمان) برمی‌گردند. مطمئن هستید؟', 'بله، بازگردان', function () {
           K.resetCatalog();
           cms.page = 1; cms.q = ''; cms.cat = 'all';
           renderProducts();

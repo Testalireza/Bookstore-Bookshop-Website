@@ -5,11 +5,11 @@
 ![HTML5](https://img.shields.io/badge/HTML5-static-E34F26?logo=html5&logoColor=white)
 ![CSS3](https://img.shields.io/badge/CSS3-RTL%20%2B%20LTR-1572B6?logo=css3&logoColor=white)
 ![JavaScript](https://img.shields.io/badge/JavaScript-vanilla%20%C2%B7%20no%20build%20step-F7DF1E?logo=javascript&logoColor=black)
-![Books](https://img.shields.io/badge/Catalog-800%20novels-1c61e7)
+![Books](https://img.shields.io/badge/Catalog-1498%20novels-1c61e7)
 ![Languages](https://img.shields.io/badge/UI-فارسی%20%7C%20English-e11d48)
 ![Deploy](https://img.shields.io/badge/Deployed-GitHub%20Pages-0f9d58?logo=github)
 
-Kokobook is a **zero-build, multi-page bookstore front-end** for 800 authentic English novels with real
+Kokobook is a **zero-build, multi-page bookstore front-end** for 1,498 in-stock authentic English novels with real
 publisher covers, a WordPress-style CMS/CRM admin panel, a full shopping cart & checkout flow, a journal
 (blog), and a **bilingual فارسی / English interface** with live RTL ↔ LTR switching — all running from
 plain static files on GitHub Pages.
@@ -30,8 +30,8 @@ plain static files on GitHub Pages.
 
 | | Feature |
 |---|---|
-| 🛍️ | **800 real English novels** (Fantasy, Romance, Mystery & Thriller, Sci-Fi, Classics, Historical, Adventure, Drama, BookTok Trending…) with prices in Toman, discounts, ratings, language level, binding, pages and SKU. |
-| 🖼️ | **Fast, crisp covers** — every one of the 800 books has its own lightweight **240 × 360 px WebP** thumbnail (`assets/covers/000.webp … 799.webp`, quality 74, **~12 KB average**, 9.6 MB for all 800 covers) rendered from the 1024 px source art. Covers are lazy-loaded (`loading="lazy" decoding="async"`, explicit `width`/`height` = no layout shift); only the first above-the-fold row and the product main cover load eagerly with `fetchpriority="high"`. No multi-megabyte sprite sheets are downloaded any more. |
+| 🛍️ | **1,498 in-stock real English novels** (the full live in-stock catalog of zabanmehrpub.com's English-novels category) (Fantasy, Romance, Mystery & Thriller, Sci-Fi, Classics, Historical, Adventure, Drama, BookTok Trending…) with prices in Toman, discounts, ratings, language level, binding, pages and SKU. |
+| 🖼️ | **Fast, crisp covers** — every one of the 1,504 catalog books has its own lightweight **240 × 360 px WebP** thumbnail (`assets/covers/000.webp … 999.webp` + `1000.webp … 1503.webp`, quality 74, **~12 KB average**, ~20 MB for all covers) rendered from the 1024 px source art. Covers are lazy-loaded (`loading="lazy" decoding="async"`, explicit `width`/`height` = no layout shift); only the first above-the-fold row and the product main cover load eagerly with `fetchpriority="high"`. No multi-megabyte sprite sheets are downloaded any more. |
 | 🌐 | **Bilingual FA / EN switcher** (`فا | EN` pill in the header of every page, plus inside the admin panel). One click flips `<html lang dir>`, the whole UI, digits & currency (`۱٬۲۵۰٬۰۰۰ تومان` ⇄ `1,250,000 Toman`), the slider direction and the LTR/RTL layout. The choice is remembered in `localStorage` (`kb_lang`). |
 | 🔎 | **Shop** with genre filters & chips, search, 6 sort modes, 40 pages of 20 books, smart pagination (`First / Prev / … / Last`, jump-to-page) and shareable URLs (`shop.html?cat=fantasy&page=2`). |
 | 🏷️ | **Live Zabanmehr sorting** — every sort mode follows the *exact* live order of [zabanmehrpub.com](https://zabanmehrpub.com/product-category/english-novels/) for the English-novels category (`assets/zm-ranks.js`: `popularity` → پرفروش‌ترین, `rating` → محبوب‌ترین, `price` asc → ارزان‌ترین, `price` desc → گران‌ترین, `date` → جدیدترین). Out-of-stock (ناموجود) books are excluded from all listings, and ratings/review counts are the real Zabanmehr values (unrated books show «بدون امتیاز»). |
@@ -63,8 +63,8 @@ assets/
 ├── views.js          storefront views (home, shop, product, cart, blog, auth)
 ├── views-admin.js    admin panel views (dashboard, CMS, CRM, slider, blog, backup, settings)
 ├── i18n-en.js        English UI dictionary (≈550 strings) + regex rules for composed strings
-├── novels-data.js    the 800-novel catalog, genres, banners and journal posts (live ratings/stock)
-├── zm-ranks.js       live zabanmehrpub.com rank arrays for all 5 sort modes (in-stock only, ~16 KB)
+├── novels-data.js    the 1,504-novel catalog (1,498 in stock + 6 out-of-stock kept), genres, banners and journal posts (live ratings/stock)
+├── zm-ranks.js       live zabanmehrpub.com rank arrays for all 5 sort modes (in-stock only, ~32 KB)
 ├── covers/           per-book lazy-loaded cover thumbnails, 000.webp … 799.webp (240 × 360 WebP q74, ~12 KB avg)
 ├── hero-*.webp       slider artwork (1493 × 640 WebP q92, ~72 KB each, served as eager/lazy <img>)
 ├── logo.webp         128 × 128 transparent logo (~7.5 KB) used in the UI; logo.png is a 64 × 64 favicon (~5.4 KB)
@@ -150,7 +150,7 @@ Admin panel: `http://localhost:8080/admin.html` → username **admin**, password
 
 **تازه در این نسخه:**
 
-- 🖼️ **کیفیت کاورها ۲ برابر شد:** هر ۸۰۰ کاور از تصویر اصلی ۱۰۲۴ پیکسلی بازسازی و در سلول‌های
+- 🖼️ **کیفیت کاورها ۲ برابر شد:** هر ۱۴۹۸ کاور از تصویر اصلی ۱۰۲۴ پیکسلی بازسازی و در سلول‌های
   **۳۰۰×۴۵۰** (به‌جای ۱۶۰×۲۴۰) داخل **۷ فایل WebP** با کیفیت ۸۵ و شبکهٔ ۱۲×۱۰۰۰ چیده شدند (۱۷۹۱ کاور
   در هر شیت)، بنابراین روی تبلت و نمایشگر رتینا کاملاً شارپ دیده می‌شوند.
 - 🌐 **دو‌زبانهٔ فارسی ↔ English:** دکمهٔ `فا | EN` در هدر همهٔ صفحه‌ها (و داخل پنل مدیریت)؛ با یک کلیک

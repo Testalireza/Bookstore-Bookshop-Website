@@ -12,7 +12,7 @@
   GENRES.forEach(function (g) { GENRE_MAP[g.key] = g; });
 
   var PER_PAGE = 20;
-  var COVER_COUNT = 800; // per-book cover thumbnails: assets/covers/000.webp … 799.webp (240×360, eager-loaded)
+  var COVER_COUNT = 1504; // per-book cover thumbnails: assets/covers/000.webp … 999.webp + 1000.webp … 1503.webp (240×360, eager-loaded)
 
   /* ---------- storage ---------- */
   function lsGet(key, fb) {
@@ -540,7 +540,7 @@
     var g = (n.g && n.g.length) ? n.g : ['other'];
     return g.map(function (k) { return genreInfo(k).label; });
   }
-  function coverName(idx) { return ('00' + idx).slice(-3); }
+  function coverName(idx) { return idx >= 1000 ? String(idx) : ('00' + idx).slice(-3); }
   /* آدرس کاور WebP هر کتاب (یا رشتهٔ خالی اگر کتاب کاور اختصاصی ندارد) — برای <img> و پیش‌واکشی صفحهٔ بعد */
   function coverUrl(n) {
     var idx = typeof n.i === 'number' && isFinite(n.i) ? Math.floor(n.i) : -1;
@@ -857,7 +857,7 @@
           '<div class="footer-grid">' +
             '<div class="footer-col">' +
               '<div class="footer-brand"><img src="assets/logo.webp" alt="' + t('کوکوبوک', 'Kokobook') + '" width="42" height="42" loading="lazy" decoding="async"><div><strong>' + t('کوکوبوک', 'Kokobook') + '</strong><span>' + t('فروشگاه تخصصی رمان‌های انگلیسی', 'Specialised English Novel Store') + '</span></div></div>' +
-              '<p>' + t('بیش از ۸۰۰ رمان انگلیسی اصل با کاورهای واقعی، چاپ باکیفیت و قیمت‌های ویژه؛ از فانتزی و عاشقانه تا معمایی و کلاسیک، برای همهٔ کتاب‌دوستان فارسی‌زبان.', 'Over 800 authentic English novels with real covers, quality printing and great prices — from fantasy and romance to mystery and classics, for every book lover.') + '</p>' +
+              '<p>' + t('بیش از ۱۴۰۰ رمان انگلیسی اصل با کاورهای واقعی، چاپ باکیفیت و قیمت‌های ویژه؛ از فانتزی و عاشقانه تا معمایی و کلاسیک، برای همهٔ کتاب‌دوستان فارسی‌زبان.', 'Over 1,400 authentic English novels with real covers, quality printing and great prices — from fantasy and romance to mystery and classics, for every book lover.') + '</p>' +
             '</div>' +
             '<div class="footer-col">' +
               '<h4>' + t('دسترسی سریع', 'Quick Links') + '</h4>' +

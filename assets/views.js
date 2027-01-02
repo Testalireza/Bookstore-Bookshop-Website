@@ -63,7 +63,7 @@
       { ico: K.ICON.truck, t: 'ارسال سریع و رایگان', s: 'سفارش‌های بالای ۱٫۵ میلیون تومان' },
       { ico: K.ICON.shield, t: 'ضمانت اصالت کتاب', s: 'کاور اصلی و چاپ باکیفیت' },
       { ico: K.ICON.card, t: 'پرداخت اقساطی', s: 'اسنپ‌پی، آنلاین یا کارت‌به‌کارت' },
-      { ico: K.ICON.wallet, t: 'تا ۶۰٪ تخفیف', s: 'قیمت ویژه روی بیش از ۸۰۰ رمان' }
+      { ico: K.ICON.wallet, t: 'تا ۶۰٪ تخفیف', s: 'قیمت ویژه روی بیش از ۱۴۰۰ رمان' }
     ].map(function (x) {
       return '<div class="trust-item"><span class="trust-icon">' + x.ico + '</span><div><strong>' + x.t + '</strong><span>' + x.s + '</span></div></div>';
     }).join('');
@@ -200,7 +200,7 @@
         '</nav>' +
         '<div class="page-head"><div>' +
           '<h1 class="page-title" id="pageTitle">فروشگاه رمان‌های انگلیسی</h1>' +
-          '<p class="page-desc" id="pageDesc">بیش از ۸۰۰ رمان انگلیسی اصل با کاور واقعی، تخفیف ویژه و ارسال سریع</p>' +
+          '<p class="page-desc" id="pageDesc">بیش از ۱۴۰۰ رمان انگلیسی اصل با کاور واقعی، تخفیف ویژه و ارسال سریع</p>' +
         '</div></div>' +
         '<div class="shop-layout">' +
           '<aside class="filters" id="filters">' +
@@ -293,9 +293,9 @@
     function updateHead(total) {
       var g = state.cat && state.cat !== 'all' ? K.genreInfo(state.cat) : null;
       var title = K.t('فروشگاه رمان‌های انگلیسی', 'English Novel Store');
-      var desc = K.t('بیش از ۸۰۰ رمان انگلیسی اصل با کاور واقعی، تخفیف ویژه و ارسال سریع', 'Over 800 authentic English novels with real covers, special discounts and fast shipping');
+      var desc = K.t('بیش از ۱۴۰۰ رمان انگلیسی اصل با کاور واقعی، تخفیف ویژه و ارسال سریع', 'Over 1,400 authentic English novels with real covers, special discounts and fast shipping');
       if (g) { title = K.isEn() ? (g.label + ' Novels') : ('رمان‌های ' + g.label); desc = g.desc + K.t(' — ', ' — ') + faPage(K.genreCount(state.cat)) + K.t(' عنوان در کوکوبوک', ' titles at Kokobook'); }
-      if (state.q) { title = K.t('نتیجهٔ جست‌وجو برای «', 'Search results for “') + state.q + K.t('»', '”'); desc = K.t('جست‌وجو در میان بیش از ۸۰۰ رمان انگلیسی کوکوبوک', 'Search across more than 800 English novels at Kokobook'); }
+      if (state.q) { title = K.t('نتیجهٔ جست‌وجو برای «', 'Search results for “') + state.q + K.t('»', '”'); desc = K.t('جست‌وجو در میان بیش از ۱۴۰۰ رمان انگلیسی کوکوبوک', 'Search across more than 1,400 English novels at Kokobook'); }
       document.getElementById('pageTitle').textContent = title;
       document.getElementById('pageDesc').textContent = desc;
       document.title = title + K.t(' | کوکوبوک', ' | Kokobook');
@@ -610,7 +610,7 @@
           '<a href="' + K.href('cart', { tab: 'wishlist' }) + '" class="chip" id="tabWish">❤️ علاقه‌مندی‌ها <span id="tabWishCount"></span></a>' +
         '</div>' +
         '<div id="cartTab">' +
-          '<div id="cartEmpty" class="empty-state hidden"><div class="emoji">🛒</div><h3>سبد خرید شما خالی است</h3><p>از میان بیش از ۸۰۰ رمان انگلیسی، کتاب موردعلاقه‌تان را پیدا کنید و به سبد اضافه کنید.</p><a class="btn btn-primary" href="' + K.href('shop') + '">رفتن به فروشگاه رمان‌ها</a></div>' +
+          '<div id="cartEmpty" class="empty-state hidden"><div class="emoji">🛒</div><h3>سبد خرید شما خالی است</h3><p>از میان بیش از ۱۴۰۰ رمان انگلیسی، کتاب موردعلاقه‌تان را پیدا کنید و به سبد اضافه کنید.</p><a class="btn btn-primary" href="' + K.href('shop') + '">رفتن به فروشگاه رمان‌ها</a></div>' +
           '<div id="cartFilled" class="hidden">' +
             '<div class="cart-layout">' +
               '<div class="panel"><h2 class="panel-title">کتاب‌های سبد خرید</h2><div id="cartItems"></div><div style="margin-top:12px"><a class="btn btn-ghost btn-sm" href="' + K.href('shop') + '">+ افزودن کتاب بیشتر</a></div></div>' +
@@ -935,7 +935,7 @@
       return '<aside class="blog-side">' +
         '<div class="panel"><h2 class="panel-title">' + K.ICON.book + 'مقالات مجله</h2><div class="side-links">' + links + '</div></div>' +
         '<div class="panel"><h2 class="panel-title">' + K.ICON.search + 'فروشگاه رمان‌ها</h2>' +
-          '<p style="font-size:12px;color:var(--muted);margin-bottom:10px">بیش از ۸۰۰ رمان انگلیسی اصل با کاور واقعی و تخفیف ویژه منتظر شماست.</p>' +
+          '<p style="font-size:12px;color:var(--muted);margin-bottom:10px">بیش از ۱۴۰۰ رمان انگلیسی اصل با کاور واقعی و تخفیف ویژه منتظر شماست.</p>' +
           '<a class="btn btn-primary btn-block" href="' + K.href('shop') + '">ورود به فروشگاه</a></div>' +
       '</aside>';
     }
